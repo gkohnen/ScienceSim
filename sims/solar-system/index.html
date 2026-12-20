@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="ss.title">The Solar System · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:ss.meta" content="Watch the eight planets and Pluto travel around the Sun in 3D at their real speeds, tilt the view, and find out how long a year lasts on each one.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="solar-system.css">
+</head>
+<body data-sim="solar-system">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ The solar system</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="The solar system">The solar system</h1>
+      <p data-i18n="ss.intro">How long is a year on Jupiter? Watch the planets (and Pluto!) go around the Sun, then click one to find out. Drag to move, scroll to zoom, and tilt the view to see Pluto's path leave the flat plane.</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage">
+          <div class="canvas-wrap">
+            <canvas id="space" data-i18n-attr="aria-label:ss.spaceAria" aria-label="3D view of the Sun, the eight planets and Pluto on their orbits. Drag to move, scroll or pinch to zoom, shift-drag to turn."></canvas>
+            <div class="zoom-bar" role="group" aria-label="Zoom" data-i18n-attr="aria-label:Zoom">
+              <button class="zoom-btn" id="zoom-in" title="Zoom in" aria-label="Zoom in" data-i18n-attr="title:Zoom in|aria-label:Zoom in">+</button>
+              <button class="zoom-btn" id="zoom-out" title="Zoom out" aria-label="Zoom out" data-i18n-attr="title:Zoom out|aria-label:Zoom out">−</button>
+              <button class="zoom-btn wide" id="reset-view" data-i18n="Reset view">Reset view</button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="tool-row">
+              <button class="btn small" id="back" title="Step back in time" aria-label="Step back in time" data-i18n-attr="title:Step back in time|aria-label:Step back in time">◀</button>
+              <button class="btn small play" id="play">▶ Play</button>
+              <button class="btn small" id="fwd" title="Step forward in time" aria-label="Step forward in time" data-i18n-attr="title:Step forward in time|aria-label:Step forward in time">▶</button>
+              <button class="btn small" id="today" data-i18n="Today">Today</button>
+              <select id="speed" aria-label="Speed" data-i18n-attr="aria-label:Speed"></select>
+            </div>
+            <div class="tool-row">
+              <div class="seg" role="group" aria-label="Distance scale" data-i18n-attr="aria-label:Distance scale">
+                <button class="btn small active" data-scale="real" aria-pressed="true" data-i18n="Real distances">Real distances</button>
+                <button class="btn small" data-scale="squeezed" aria-pressed="false" data-i18n="Squeezed to fit">Squeezed to fit</button>
+              </div>
+              <label class="check"><input type="checkbox" id="trails" checked> <span data-i18n="Trails">Trails</span></label>
+              <button class="btn small active" id="auto" aria-pressed="true" title="While playing, the view follows the main action" data-i18n-attr="title:ss.autoTitle">Auto camera: on</button>
+            </div>
+            <div class="tool-row view-row">
+              <label class="slider"><span data-i18n="Tilt">Tilt</span> <input type="range" id="tilt" min="10" max="90" step="1" value="60"><span id="tilt-val">60°</span></label>
+              <label class="slider"><span data-i18n="Rotate">Rotate</span> <input type="range" id="turn" min="0" max="360" step="1" value="0"></label>
+            </div>
+            <p class="hint" data-i18n="ss.hint">Drag to move · scroll or pinch to zoom · shift-drag (or right-drag) to turn and tilt · click a planet.</p>
+            <p class="hint" data-i18n="ss.space">Tip: press <kbd>Space</kbd> to play or pause.</p>
+            <div class="chips" id="chips" role="group" aria-label="Choose a planet" data-i18n-attr="aria-label:Choose a planet"></div>
+          </div>
+
+          <div class="readouts">
+            <div class="readout"><span class="label" data-i18n="Date">Date</span><span class="value" id="r-date">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Speed">Speed</span><span class="value" id="r-speed">–</span></div>
+            <div class="readout"><span class="label" id="r-sel-label">Earth to the Sun</span><span class="value" id="r-sel">–</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <h2 data-i18n="Longer distance, much longer year">Longer distance, much longer year</h2>
+          <canvas id="chart" data-i18n-attr="aria-label:ss.chartAria" aria-label="Chart of year length against distance from the Sun for the eight planets and Pluto"></canvas>
+          <p class="hint" id="chart-note">Click a planet on the chart to select it.</p>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel" id="info" aria-live="polite">
+          <h2><span class="dot" id="i-dot"></span><span id="i-name">Earth</span></h2>
+          <dl class="facts">
+            <div><dt data-i18n="Distance from the Sun now">Distance from the Sun now</dt><dd id="i-dist">–</dd></div>
+            <div><dt data-i18n="Length of its year">Length of its year</dt><dd id="i-year">–</dd></div>
+            <div><dt data-i18n="Length of its day">Length of its day</dt><dd id="i-day">–</dd></div>
+            <div><dt data-i18n="Gravity at the surface">Gravity at the surface</dt><dd id="i-grav">–</dd></div>
+            <div><dt data-i18n="Moons">Moons</dt><dd id="i-moons">–</dd></div>
+            <div><dt data-i18n="Tilt of its orbit">Tilt of its orbit</dt><dd id="i-tilt">–</dd></div>
+            <div><dt data-i18n="Height above the flat plane now">Height above the flat plane now</dt><dd id="i-height">–</dd></div>
+          </dl>
+          <p class="fun dwarf" id="i-dwarf" data-i18n="ss.dwarf" hidden><strong>Dwarf planet.</strong> Pluto is round, but small, and it shares its path with lots of other icy objects. In 2006 astronomers decided that is not enough to be one of the eight planets.</p>
+          <button class="btn small" id="follow" aria-pressed="false">Follow Earth</button>
+          <p class="fun" id="i-fact"></p>
+          <p class="hint" data-i18n="ss.au">1 AU (astronomical unit) is the distance from Earth to the Sun: about 150 million km.</p>
+          <p class="hint" data-i18n="ss.moonsNote">Moon counts as of 2026: astronomers keep finding new ones. Source: NASA.</p>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="Your age on other planets">Your age on other planets</h2>
+          <div class="control">
+            <div class="control-head"><label for="birthday" data-i18n="Your birthday">Your birthday</label></div>
+            <input type="text" id="birthday" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY" data-i18n-attr="placeholder:DD/MM/YYYY" maxlength="10">
+            <p class="hint" id="age-msg">Type it like 25/12/2015. It stays on this page and is never sent anywhere.</p>
+          </div>
+          <div class="table-wrap">
+            <table class="ages" id="ages" hidden>
+              <thead><tr><th data-i18n="Planet">Planet</th><th data-i18n="Your age">Your age</th><th data-i18n="Next birthday">Next birthday</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="ss.learn.p1"><strong>The Sun's gravity holds the planets.</strong> It pulls on each planet, and
+          that bends their paths into circles (well, slightly squashed circles) around it. Nothing
+          pushes them along: in empty space they just keep moving.</p>
+        <p data-i18n="ss.learn.p2"><strong>Further out means slower.</strong> The Sun's pull gets weaker with distance, so
+          far-away planets move more slowly. Earth zooms along at 30 km every second; Neptune
+          crawls at about 5 km per second.</p>
+        <p data-i18n="ss.learn.p3"><strong>And a longer path.</strong> A far-away planet is slower <em>and</em> has a much
+          bigger circle to travel. Together that makes its year very long: Mercury's year is
+          88 days, Jupiter's almost 12 Earth years and Neptune's nearly 165! And Pluto's is 248 Earth years.</p>
+        <p data-i18n="ss.learn.p4"><strong>Why Pluto is special.</strong> Pluto is a <em>dwarf planet</em>: round like a planet,
+          but much smaller, and it shares its neighbourhood with many icy objects. Its path is also
+          the most tilted (17°) and the most oval. For about 20 years (1979–1999) Pluto was
+          <em>closer to the Sun than Neptune</em>. They never crash, because when Pluto crosses Neptune's
+          path it is far above it. Tilt the view to see it!</p>
+        <p data-i18n="ss.learn.p5"><strong>Real or squeezed?</strong> In real distances most planets are crowded near the
+          Sun and the outer ones are very far away. The squeezed view is easier to see,
+          but it is <em>not to scale</em>. The planets are always drawn far too big: at the real
+          size they would be invisible dots.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="ss.try.1">Play at <strong>1 month / second</strong>. Which planet goes around the fastest? Which one hardly seems to move?</li>
+          <li data-i18n="ss.try.2">Type your birthday. How old would you be on <strong>Mars</strong>? And on <strong>Mercury</strong>?</li>
+          <li data-i18n="ss.try.3">Play <strong>10 years / second</strong> for a few seconds. How many times does Mercury go around while Saturn barely moves?</li>
+          <li data-i18n="ss.try.4">Press <strong>Today</strong> and look at the Earth. Then play one <strong>year</strong> and see it come back to the same spot.</li>
+          <li data-i18n="ss.try.5">Switch to <strong>Real distances</strong> and zoom out with the <strong>−</strong> button. Where are the outer planets? Then zoom in on the inner ones.</li>
+          <li data-i18n="ss.try.6">Slide <strong>Tilt</strong> down until you see the planets edge-on. Which one rises high above the others and dips below? (Dashed means below.)</li>
+          <li data-i18n="ss.try.7">Switch <strong>Auto camera</strong> on and play. The view zooms to follow the action. Now drag the picture yourself: the camera lets go.</li>
+          <li data-i18n="ss.try.8">Look at the chart: when a planet is 10 times further away, is its year 10 times longer?</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="ss.old.p1">In 1619 Johannes Kepler found a rule that links a planet's year
+            <em>T</em> to its average distance from the Sun <em>a</em>. Measure <em>T</em> in Earth years
+            and <em>a</em> in AU, and it is beautifully simple:</p>
+          <div class="formula">T² = a³</div>
+          <p data-i18n="ss.old.p2">Jupiter is 5.2 AU away: a³ = 140.6, so T = √140.6 = 11.86 years. That is exactly
+            Jupiter's year! On the chart both axes are logarithmic, so this rule turns into
+            a straight line with slope 3/2. All eight planets sit on it, and so does Pluto.</p>
+          <p data-i18n="ss.old.p3">Newton later showed why: gravity gets 4 times weaker when the distance doubles
+            (the inverse-square law), and that is what gives T² ∝ a³.</p>
+          <p data-i18n="ss.old.p4">The planet positions come from the standard approximate orbit elements published by
+            NASA's JPL for 1800–2050. They are good to a fraction of a degree, and drift a little
+            outside that period. Orbits are slightly oval ellipses and the planets' orbits are
+            tilted a few degrees against each other (Mercury 7°, the others less), and Pluto's by 17°.
+            That is why Pluto can pass Neptune's distance without meeting it. The 3D view uses these tilts.
+            Pluto and Neptune also go round in a 3:2 rhythm (Pluto does 2 laps while Neptune does 3), which keeps them apart.</p>
+          <p data-i18n="ss.old.p5">This is the same story as the <em>Cannons, rockets and orbits</em> page: a falling
+            object that moves sideways fast enough keeps missing the thing it falls towards.
+            The Moon does it around Earth, and the planets do it around the Sun.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="ss.credits">Orbit data: NASA JPL approximate positions of the planets. Moon counts and day lengths: NASA.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/bodies.js"></script>
+  <script src="i18n.js"></script>
+  <script src="solar-system.js"></script>
+</body>
+</html>

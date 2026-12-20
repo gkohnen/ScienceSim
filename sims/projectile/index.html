@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="proj.title">Projectile Motion · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:proj.desc" content="Launch a ball at any speed and angle, on Earth, the Moon or other planets, and see why it flies in a parabola.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-sim="projectile">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Projectile motion</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Projectile motion">Projectile motion</h1>
+      <p data-i18n="proj.intro">Pick a speed, an angle and a planet. Guess where the ball will land, then launch it!</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage">
+          <div class="canvas-wrap">
+            <canvas id="scene" data-i18n-attr="aria-label:proj.canvasAria" aria-label="Simulation of a ball being launched and flying through the air"></canvas>
+            <div class="zoom-bar" role="group" data-i18n-attr="aria-label:Zoom" aria-label="Zoom">
+              <button class="zoom-btn" id="zoom-in" data-i18n-attr="title:Zoom in|aria-label:Zoom in" title="Zoom in" aria-label="Zoom in">+</button>
+              <button class="zoom-btn" id="zoom-out" data-i18n-attr="title:Zoom out|aria-label:Zoom out" title="Zoom out" aria-label="Zoom out">−</button>
+              <button class="zoom-btn wide" id="zoom-fit" data-i18n="Fit" data-i18n-attr="title:proj.fitTitle" title="Show all the throws">Fit</button>
+            </div>
+          </div>
+          <div class="readouts" aria-live="off">
+            <div class="readout"><span class="label" data-i18n="Time">Time</span><span class="value" id="r-t">0.00 s</span></div>
+            <div class="readout"><span class="label" data-i18n="proj.rx">Distance (x)</span><span class="value" id="r-x">0.0 m</span></div>
+            <div class="readout"><span class="label" data-i18n="proj.ry">Height (y)</span><span class="value" id="r-y">0.0 m</span></div>
+            <div class="readout"><span class="label" data-i18n="proj.rvx">Sideways speed (v<sub>x</sub>)</span><span class="value" id="r-vx">–</span></div>
+            <div class="readout"><span class="label" data-i18n="proj.rvy">Up/down speed (v<sub>y</sub>)</span><span class="value" id="r-vy">–</span></div>
+            <div class="readout"><span class="label" data-i18n="proj.rv">Speed (v)</span><span class="value" id="r-v">–</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <h2 data-i18n="proj.launches">Your launches</h2>
+          <div class="table-wrap">
+            <table class="results" id="results" hidden>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-i18n="proj.th.where">Where</th>
+                  <th data-i18n="proj.th.speed">Speed</th>
+                  <th data-i18n="Angle">Angle</th>
+                  <th>g</th>
+                  <th data-i18n="proj.th.flight">Flight time</th>
+                  <th data-i18n="proj.th.maxh">Max height</th>
+                  <th data-i18n="proj.th.dist">Distance</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="empty" id="results-empty" data-i18n="proj.empty">Nothing launched yet. Press <strong>Launch</strong> to start.</p>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <h2 data-i18n="proj.settings">Launch settings</h2>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="speed" data-i18n="proj.speed">Launch speed</label>
+              <span class="num"><input type="number" id="speed-num" min="1" max="60" step="0.5" data-i18n-attr="aria-label:proj.speedAria" aria-label="Launch speed in metres per second"> m/s</span>
+            </div>
+            <input type="range" id="speed" min="1" max="60" step="0.5">
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="angle" data-i18n="Angle">Angle</label>
+              <span class="num"><input type="number" id="angle-num" min="0" max="90" step="1" data-i18n-attr="aria-label:proj.angleAria" aria-label="Launch angle in degrees"> °</span>
+            </div>
+            <input type="range" id="angle" min="0" max="90" step="1">
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="body" data-i18n="proj.where">Where are we?</label>
+            </div>
+            <select id="body"></select>
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="gravity" data-i18n="proj.gravity">Gravity (g)</label>
+              <span class="num"><input type="number" id="gravity-num" min="0.1" max="300" step="0.01" data-i18n-attr="aria-label:proj.gravAria" aria-label="Gravity in metres per second squared"> m/s²</span>
+            </div>
+            <input type="range" id="gravity" min="0.1" max="30" step="0.01">
+          </div>
+
+          <div class="buttons">
+            <button class="btn primary" id="launch" data-i18n="proj.launch">Launch!</button>
+            <button class="btn" id="pause" disabled>Pause</button>
+            <button class="btn" id="clear" data-i18n="proj.clear">Clear all</button>
+          </div>
+          <p class="hint" data-i18n="proj.tip">Tip: press <kbd>Space</kbd> to launch.</p>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="proj.show">What to show</h2>
+          <div class="checks">
+            <label><input type="checkbox" id="show-preview" checked> <span data-i18n="proj.cb.preview">Predicted path (dashed)</span></label>
+            <label><input type="checkbox" id="show-dots" checked> <span data-i18n="proj.cb.dots">Time dots</span></label>
+            <label><input type="checkbox" id="show-vectors" checked> <span data-i18n="proj.cb.arrows">Speed arrows</span></label>
+            <label><input type="checkbox" id="auto-zoom" checked> <span data-i18n="proj.cb.auto">Zoom out automatically to follow the ball</span></label>
+          </div>
+          <div class="inline-select">
+            <label for="playback" data-i18n="proj.playback">Playback speed</label>
+            <select id="playback">
+              <option value="0.25" data-i18n="proj.pb.slow">¼× (slow motion)</option>
+              <option value="0.5">½×</option>
+              <option value="1" selected data-i18n="proj.pb.real">1× (real time)</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+              <option value="8">8×</option>
+            </select>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="proj.l.p1">When you launch the ball, it does <strong>two things at the same time</strong>:</p>
+        <ul>
+          <li data-i18n="proj.l.li1"><strong>It moves sideways at a steady speed.</strong> Nothing pushes it forward
+            and nothing slows it down (we're pretending there is no air). Look at the
+            <em>time dots</em>: they are always the same distance apart from left to right.</li>
+          <li data-i18n="proj.l.li2"><strong>It moves up and down, and gravity keeps pulling it back.</strong>
+            Going up, the ball slows down until it stops for a tiny moment at the top.
+            Then it falls faster and faster.</li>
+        </ul>
+        <p style="margin-top:10px" data-i18n="proj.l.p2">Put those two together and you get a curve called a
+          <strong>parabola</strong>. Watch the green arrow (sideways speed): it never
+          changes. The red arrow (up/down speed) shrinks, flips, and grows again.</p>
+        <p data-i18n="proj.l.p3"><strong>g</strong> tells you how strong gravity is. On Earth, every second a
+          falling object goes 9.81 m/s faster. On the Moon gravity is about six times
+          weaker, so things fly much further and stay up much longer.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="proj.t1">Keep the speed at 20 m/s. Which angle makes the ball land <strong>furthest</strong> away?</li>
+          <li data-i18n="proj.t2">Launch at 30°, then at 60°, with the same speed. What do you notice?</li>
+          <li data-i18n="proj.t3">Do the same launch on Earth and on the Moon. How many times further does it go on the Moon?</li>
+          <li data-i18n="proj.t4">Double the speed. Does the ball go twice as far? Or more?</li>
+          <li data-i18n="proj.t5">Launch straight up (90°). Where does the ball land? How long does it stay in the air?</li>
+          <li data-i18n="proj.t6">Which planet would be the hardest place to play basketball?</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="proj.f.intro">With launch speed <var>v</var>, angle <var>θ</var> and gravity <var>g</var>:</p>
+          <div class="formula">x(t) = v·cos θ · t</div>
+          <div class="formula">y(t) = v·sin θ · t − ½·g·t²</div>
+          <div class="formula" data-i18n="proj.f.flight">Flight time = 2·v·sin θ / g</div>
+          <div class="formula" data-i18n="proj.f.maxh">Max height = v²·sin²θ / (2g)</div>
+          <div class="formula" data-i18n="proj.f.dist">Distance = v²·sin(2θ) / g</div>
+          <p data-i18n="proj.f.note">Because of the <var>sin(2θ)</var>, the distance is largest at 45°, and angles that
+            add up to 90° (like 30° and 60°) land in the same spot.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="proj.footer">Air resistance is ignored in this simulation.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/bodies.js"></script>
+  <script src="i18n.js"></script>
+  <script src="projectile.js"></script>
+</body>
+</html>

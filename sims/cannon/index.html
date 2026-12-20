@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="cn.title">Cannons, rockets and orbits · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:cn.meta" content="Why doesn't the Moon fall? Fire a cannonball or launch a rocket, find the orbit speed and the escape speed, on Earth, the Moon or Mars.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="cannon.css">
+</head>
+<body data-sim="cannon">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Cannons, rockets and orbits</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Cannons, rockets and orbits">Cannons, rockets and orbits</h1>
+      <p data-i18n="cn.intro">Why doesn't the Moon fall? Fire a cannon from a super-tall mountain, or launch a rocket. How fast must you go to circle a planet, or to leave it for ever?</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage">
+          <div class="canvas-wrap">
+            <canvas id="scene" data-i18n-attr="aria-label:cn.canvasAria" aria-label="A cannon on a tall mountain, or a rocket on a launch pad, sends something around a planet. It can land, orbit or escape into space."></canvas>
+            <div class="zoom-bar" role="group" aria-label="Zoom" data-i18n-attr="aria-label:Zoom">
+              <button class="zoom-btn" id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in" data-i18n-attr="title:Zoom in|aria-label:Zoom in">+</button>
+              <button class="zoom-btn" id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out" data-i18n-attr="title:Zoom out|aria-label:Zoom out">−</button>
+              <button class="zoom-btn wide" id="zoom-fit" type="button" title="Show everything" data-i18n="Fit" data-i18n-attr="title:Show everything">Fit</button>
+            </div>
+          </div>
+          <div class="readouts" aria-live="off">
+            <div class="readout"><span class="label" data-i18n="Time">Time</span><span class="value" id="r-t">0 s</span></div>
+            <div class="readout"><span class="label" data-i18n="Speed">Speed</span><span class="value" id="r-v">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Height above ground">Height above ground</span><span class="value" id="r-h">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Orbit speed here">Orbit speed here</span><span class="value" id="r-o">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Escape speed here">Escape speed here</span><span class="value" id="r-e">–</span></div>
+            <div class="readout"><span class="label" id="r-d-label">Distance along the ground</span><span class="value" id="r-d">–</span></div>
+          </div>
+        </div>
+
+        <div class="meter" id="meter" role="group" aria-label="Speed meter" data-i18n-attr="aria-label:Speed meter">
+          <div class="meter-head"><strong id="meter-state">Ready</strong><span id="meter-speed">–</span></div>
+          <div class="meter-track">
+            <div class="meter-fill" id="meter-fill"></div>
+            <div class="meter-mark orbit" id="mk-orbit"><span id="mk-orbit-t"></span></div>
+            <div class="meter-mark escape" id="mk-esc"><span id="mk-esc-t"></span></div>
+          </div>
+          <div class="meter-legend" data-i18n="cn.meterLegend">The bar is your speed <em>right now</em>. Pass the orbit mark to stay up, the escape mark to leave for ever.</div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <h2 data-i18n="Your shots">Your shots</h2>
+          <div class="table-wrap">
+            <table class="results" id="results" hidden>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th data-i18n="Type">Type</th>
+                  <th data-i18n="Where">Where</th>
+                  <th data-i18n="Speed">Speed</th>
+                  <th data-i18n="What happened">What happened</th>
+                  <th data-i18n="Max height">Max height</th>
+                  <th data-i18n="Flight time">Flight time</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="empty" id="results-empty">Nothing fired yet. Press <strong id="fire-word">Fire!</strong> to start.</p>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <div class="mode" role="radiogroup" aria-label="What do you launch?" data-i18n-attr="aria-label:What do you launch?">
+            <button type="button" class="mode-btn" id="mode-cannon" role="radio" aria-checked="true" data-i18n="Cannon">Cannon</button>
+            <button type="button" class="mode-btn" id="mode-rocket" role="radio" aria-checked="false" data-i18n="Rocket">Rocket</button>
+          </div>
+
+          <div id="cannon-controls">
+          <div class="control">
+            <div class="control-head">
+              <label for="speed" data-i18n="Launch speed">Launch speed</label>
+              <span class="num"><input type="number" id="speed-num" min="0" max="17" step="0.01" aria-label="Launch speed in kilometres per second" data-i18n-attr="aria-label:cn.aria.speed-num"> km/s</span>
+            </div>
+            <input type="range" id="speed" min="0" max="17" step="0.01">
+          </div>
+
+          <div class="quick" id="quick"></div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="angle" data-i18n="cn.aim">Aim (0° = sideways, 90° = up)</label>
+              <span class="num"><input type="number" id="angle-num" min="-30" max="90" step="1" aria-label="Aim angle in degrees" data-i18n-attr="aria-label:cn.aria.angle-num"> °</span>
+            </div>
+            <input type="range" id="angle" min="-30" max="90" step="1">
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="stand" data-i18n="Cannon stands">Cannon stands</label></div>
+            <select id="stand">
+              <option value="mountain" data-i18n="on a tall mountain">on a tall mountain</option>
+              <option value="ground" data-i18n="on the ground">on the ground</option>
+            </select>
+          </div>
+          </div>
+
+          <div id="rocket-controls" hidden>
+          <div class="control">
+            <div class="control-head">
+              <label for="power" data-i18n="Engine push">Engine push</label>
+              <span class="num"><input type="number" id="power-num" min="1.2" max="5" step="0.1" aria-label="Engine push in g" data-i18n-attr="aria-label:cn.aria.power-num"> g</span>
+            </div>
+            <input type="range" id="power" min="1.2" max="5" step="0.1">
+            <p class="body-note" data-i18n="cn.pushNote">1 g = just enough to hover. More push = faster climb.</p>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="burn" data-i18n="Fuel (engine burns for)">Fuel (engine burns for)</label>
+              <span class="num"><input type="number" id="burn-num" min="10" max="900" step="5" aria-label="Burn time in seconds" data-i18n-attr="aria-label:cn.aria.burn-num"> s</span>
+            </div>
+            <input type="range" id="burn" min="10" max="900" step="5">
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="lean0" data-i18n="Go straight up until">Go straight up until</label>
+              <span class="num"><input type="number" id="lean0-num" min="0" max="500" step="1" aria-label="Height where the rocket starts leaning over, in km" data-i18n-attr="aria-label:cn.aria.lean0-num"> km</span>
+            </div>
+            <input type="range" id="lean0" min="0" max="500" step="1">
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="lean1" data-i18n="Fly sideways at">Fly sideways at</label>
+              <span class="num"><input type="number" id="lean1-num" min="1" max="500" step="1" aria-label="Height where the rocket flies sideways, in km" data-i18n-attr="aria-label:cn.aria.lean1-num"> km</span>
+            </div>
+            <input type="range" id="lean1" min="1" max="500" step="1">
+            <p class="body-note" data-i18n="cn.leanNote">Between the two heights the rocket leans over a little more as it climbs.</p>
+          </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="body" data-i18n="Which planet?">Which planet?</label>
+            </div>
+            <select id="body"></select>
+            <p class="body-note" id="body-note"></p>
+          </div>
+
+          <div class="buttons">
+            <button class="btn primary" id="fire">Fire!</button>
+            <button class="btn" id="pause" disabled>Pause</button>
+            <button class="btn" id="clear" data-i18n="Clear all">Clear all</button>
+          </div>
+          <p class="hint" id="tip">Tip: press <kbd>Space</kbd> to fire.</p>
+        </div>
+
+        <div class="panel" id="challenge">
+          <h2 data-i18n="Challenge: find the escape speed">Challenge: find the escape speed</h2>
+          <p class="body-note" id="ch-intro" style="margin-top:0">Fire straight up. What is the <strong>slowest</strong> speed that never comes back down?</p>
+          <div id="ch-active" hidden>
+            <p class="ch-line" id="ch-status"></p>
+            <div class="ch-reveal" id="ch-reveal" hidden></div>
+          </div>
+          <div class="buttons"><button class="btn" id="ch-btn" type="button">Start the challenge</button></div>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="What to show">What to show</h2>
+          <div class="checks">
+            <label><input type="checkbox" id="show-preview" checked> <span data-i18n="Predicted path (dashed)">Predicted path (dashed)</span></label>
+            <label><input type="checkbox" id="show-vectors" checked> <span data-i18n="Arrows: speed and gravity">Arrows: speed and gravity</span></label>
+          </div>
+          <div class="inline-select">
+            <label for="playback" data-i18n="Playback speed">Playback speed</label>
+            <select id="playback">
+              <option value="100" data-i18n="100× real time">100× real time</option>
+              <option value="500" selected>500×</option>
+              <option value="2000">2000×</option>
+            </select>
+          </div>
+          <p class="hint" style="margin-top:6px" data-i18n="cn.slowmo">Rockets run in slow motion while the engine burns, then speed up.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="cn.l01"><strong>Why doesn't the Moon fall?</strong> It does! It falls towards the Earth all the time. But it also moves sideways so fast that the Earth curves away underneath it. It keeps missing us.</p>
+        <p data-i18n="cn.l02">Imagine a cannon on a <strong>really</strong> tall mountain, aimed sideways:</p>
+        <ul>
+          <li data-i18n="cn.l03"><strong>Fire slowly:</strong> the ball falls and hits the ground not far away.</li>
+          <li data-i18n="cn.l04"><strong>Fire faster:</strong> it goes further before it lands, but the ground still comes up to meet it.</li>
+          <li data-i18n="cn.l05"><strong>Fire fast enough:</strong> the ground curves away <em>as fast as the ball falls</em>. That is an <strong>orbit</strong>.</li>
+          <li data-i18n="cn.l06"><strong>Even faster:</strong> a long egg-shaped orbit. Faster still, and the ball <strong>escapes</strong> and never comes back.</li>
+        </ul>
+        <p style="margin-top:10px" data-i18n="cn.l07"><strong>Rockets.</strong> A cannon gives all its speed in one bang. A rocket keeps pushing for minutes. Its engine has to push harder than gravity pulls (more than <strong>1 g</strong>), or it just sits on the pad.</p>
+        <p data-i18n="cn.l08"><strong>Why do rockets turn sideways?</strong> Height alone does not keep you up. Go straight up and you come straight down again. To stay in orbit you need <strong>sideways speed</strong>: about 7.7 km/s around the Earth. Most of a rocket's fuel goes into going sideways, not up!</p>
+        <p data-i18n="cn.l09"><strong>Escape speed.</strong> Fast enough and gravity can never pull you back: for Earth that is about 11.2 km/s from the ground. It is the same whichever way you point, as long as the planet is not in the way. That is why the escape speed is always about 1.41 times the orbit speed.</p>
+        <p data-i18n="cn.l10"><strong>Why do astronauts float?</strong> Gravity has not gone away up there. They and their space station are falling together round the Earth, so nothing pushes them against the floor.</p>
+        <p class="hint" data-i18n="cn.l11">Not in this simulation: real rockets also fight the <strong>air</strong>, and they get lighter as they burn fuel. Here there is no air, and the engine push stays the same.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="cn.l12"><strong>Cannon:</strong> fire at 5 km/s, then 6, then 7. How far does the ball go each time?</li>
+          <li data-i18n="cn.l13">Find the <strong>slowest</strong> speed that takes the ball all the way around (about 7.7 km/s from 400 km up). How long is one lap?</li>
+          <li data-i18n="cn.l14">Go a bit faster. What shape is the path now?</li>
+          <li data-i18n="cn.l15"><strong>Rocket:</strong> switch to Rocket and press Launch with the default settings. Watch the speed bar climb past the orbit mark. Did you get into orbit?</li>
+          <li data-i18n="cn.l16">Make the fuel shorter. What happens? Then try making it longer.</li>
+          <li data-i18n="cn.l17">Set "Go straight up until" to 500 km. Why does the rocket fall back down even when it goes very high?</li>
+          <li data-i18n="cn.l18">Try the <strong>escape challenge</strong>: aim the cannon at 90° and find the slowest speed that never comes back.</li>
+          <li data-i18n="cn.l19">Choose the Moon. The orbit speed is only about 1.7 km/s, and the escape speed 2.4 km/s. Why is it so much easier to leave the Moon than the Earth?</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="cn.l20">Start at a distance <var>r</var> from the centre of the planet (radius plus height). <var>G·M</var> is the planet's gravity strength (for Earth, 3.986 × 10¹⁴ m³/s²).</p>
+          <div class="formula" data-i18n="cn.l21">Circular orbit speed: v = √(G·M / r)</div>
+          <div class="formula" data-i18n="cn.l22">Escape speed: v = √(2·G·M / r)</div>
+          <div class="formula" data-i18n="cn.l23">Orbit time: T = 2π · √(a³ / G·M)</div>
+          <p data-i18n="cn.l24">Here <var>a</var> is half the long width of the ellipse (for a circle, <var>a = r</var>). The escape speed is √2 ≈ 1.41 times the circular speed. Escape speed comes from energy: the ball needs enough movement energy (½v²) to pay for climbing out of the gravity well (G·M / r). The simulation pulls the ball towards the centre with <var>G·M / r²</var> and moves it in many tiny steps.</p>
+          <p data-i18n="cn.l25">The rocket's push is a fixed acceleration of (your number) × the planet's surface gravity, in a direction that depends on its height. Leaning over is what lets it build up the sideways speed.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="cn.footer">No air in this simulation. The planet is drawn to scale; the mountain is too. The Earth's land is a slice along the equator.</span></div>
+  </footer>
+
+  <script src="../../assets/js/land.js"></script>
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/bodies.js"></script>
+  <script src="i18n.js"></script>
+  <script src="cannon.js"></script>
+</body>
+</html>

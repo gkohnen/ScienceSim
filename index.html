@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="Science Playground">Science Playground</title>
+  <meta name="description" data-i18n-attr="content:home.desc" content="Interactive science simulations to explore physics by playing with it.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <img src="assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1 data-i18n="home.h1">Play with physics</h1>
+      <p data-i18n="home.intro">Change the numbers, press the button, and watch what happens.
+        Every simulation here follows the real laws of nature, so you can
+        experiment, make a guess, and check whether you were right.</p>
+    </section>
+
+    <section class="card-grid" aria-label="Simulations" data-i18n-attr="aria-label:home.simsAria">
+      <a class="card" href="sims/projectile/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="A ball flying along a curved path" data-i18n-attr="aria-label:home.art.projectile">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#6cb6f0"/>
+              <stop offset="1" stop-color="#cfe8fb"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#sky)"/>
+          <rect y="150" width="320" height="30" fill="#5a9e4b"/>
+          <path d="M30 150 Q160 -10 290 150" fill="none" stroke="#e8590c" stroke-width="3" stroke-dasharray="6 6"/>
+          <g fill="#ffffff" stroke="#10233a" stroke-width="1">
+            <circle cx="56" cy="122" r="3.5"/>
+            <circle cx="82" cy="100" r="3.5"/>
+            <circle cx="108" cy="85" r="3.5"/>
+            <circle cx="134" cy="77" r="3.5"/>
+            <circle cx="160" cy="75" r="3.5"/>
+            <circle cx="186" cy="77" r="3.5"/>
+            <circle cx="212" cy="85" r="3.5"/>
+          </g>
+          <circle cx="238" cy="100" r="8" fill="#e8590c" stroke="#10233a" stroke-width="1.5"/>
+          <g transform="translate(30 150) rotate(-50)">
+            <rect x="0" y="-6" width="30" height="12" rx="3" fill="#2b3240"/>
+          </g>
+          <circle cx="30" cy="150" r="11" fill="#3b4354"/>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.motion">Motion</span>
+          <h2 data-i18n="Projectile motion">Projectile motion</h2>
+          <p data-i18n="home.p.projectile">Launch a ball at any speed and angle, on Earth, the Moon or
+            other planets. Why does it fly in a curve?</p>
+        </div>
+      </a>
+
+      <a class="card" href="sims/pendulum/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="Two pendulums swinging from a ceiling" data-i18n-attr="aria-label:home.art.pendulum">
+          <defs>
+            <linearGradient id="pend-bg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1b2236"/>
+              <stop offset="1" stop-color="#101523"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#pend-bg)"/>
+          <rect x="0" y="14" width="320" height="6" fill="#6b7489"/>
+          <g fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="5 6">
+            <path d="M62 120 A108 108 0 0 0 198 120"/>
+            <path d="M222 100 A64 64 0 0 0 296 100"/>
+          </g>
+          <g stroke="#e8ebf2" stroke-width="2">
+            <line x1="130" y1="20" x2="82" y2="118"/>
+            <line x1="259" y1="20" x2="236" y2="76"/>
+          </g>
+          <circle cx="82" cy="122" r="14" fill="#ff7a1a" stroke="#000" stroke-opacity="0.55" stroke-width="2"/>
+          <circle cx="236" cy="82" r="10" fill="#00c2b3" stroke="#000" stroke-opacity="0.55" stroke-width="2"/>
+          <circle cx="130" cy="20" r="4" fill="#e8ebf2"/>
+          <circle cx="259" cy="20" r="4" fill="#e8ebf2"/>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.motion">Motion</span>
+          <h2 data-i18n="Pendulum">Pendulum</h2>
+          <p data-i18n="home.p.pendulum">Swing two pendulums side by side. What makes a swing faster or slower: the string, the weight, or the angle?</p>
+        </div>
+      </a>
+
+      <a class="card" href="sims/cannon/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="A cannon on a mountain firing balls that fall, orbit and escape around a planet" data-i18n-attr="aria-label:home.art.cannon">
+          <defs>
+            <radialGradient id="cn-planet" cx="0.35" cy="0.3" r="0.9">
+              <stop offset="0" stop-color="#4f9be8"/>
+              <stop offset="1" stop-color="#123a78"/>
+            </radialGradient>
+          </defs>
+          <rect width="320" height="180" fill="#070a14"/>
+          <g fill="#fff" opacity="0.6">
+            <circle cx="25" cy="30" r="1"/><circle cx="290" cy="25" r="1"/><circle cx="300" cy="150" r="1"/>
+            <circle cx="40" cy="150" r="1"/><circle cx="230" cy="15" r="1"/><circle cx="90" cy="20" r="1"/>
+          </g>
+          <circle cx="160" cy="135" r="62" fill="url(#cn-planet)"/>
+          <ellipse cx="148" cy="100" rx="16" ry="9" fill="#4f9a4a"/>
+          <ellipse cx="185" cy="125" rx="12" ry="8" fill="#4f9a4a"/>
+          <ellipse cx="160" cy="135" rx="105" ry="88" fill="none" stroke="#ffd60a" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="M160 69 Q 215 66 232 118" fill="none" stroke="#ff7a1a" stroke-width="2.5"/>
+          <path d="M160 69 L 305 30" fill="none" stroke="#00d1c4" stroke-width="2.5"/>
+          <path d="M153 72 L160 62 L167 72 Z" fill="#6d6259"/>
+          <rect x="158" y="55" width="16" height="6" rx="2" fill="#c9ced8"/>
+          <circle cx="232" cy="118" r="4" fill="#ff7a1a"/>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.gravity">Gravity</span>
+          <h2 data-i18n="Cannons, rockets and orbits">Cannons, rockets and orbits</h2>
+          <p data-i18n="home.p.cannon">Why doesn't the Moon fall? Fire a cannon or launch a rocket, find the speed for an orbit, and how fast you must go to escape a planet for ever.</p>
+        </div>
+      </a>
+
+      <a class="card" href="sims/seasons/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="Earth with a tilted axis travelling around the Sun" data-i18n-attr="aria-label:home.art.seasons">
+          <defs>
+            <radialGradient id="glow">
+              <stop offset="0.3" stop-color="#ffd75e"/>
+              <stop offset="1" stop-color="#ff8c00" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="dayside" x1="0" x2="1">
+              <stop offset="0.5" stop-color="#3b7fd0"/>
+              <stop offset="0.5" stop-color="#0b1730"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="#070a14"/>
+          <g fill="#fff" opacity="0.6">
+            <circle cx="30" cy="25" r="1"/><circle cx="290" cy="40" r="1"/><circle cx="250" cy="150" r="1"/>
+            <circle cx="60" cy="140" r="1"/><circle cx="180" cy="20" r="1"/><circle cx="120" cy="165" r="1"/>
+          </g>
+          <ellipse cx="130" cy="95" rx="110" ry="50" fill="none" stroke="#8fa3c8" stroke-dasharray="4 5" opacity="0.6"/>
+          <circle cx="130" cy="95" r="45" fill="url(#glow)"/>
+          <circle cx="130" cy="95" r="18" fill="#ffd75e"/>
+          <g transform="translate(240 95) rotate(-23.4)">
+            <line x1="0" y1="-38" x2="0" y2="38" stroke="#e9ecf5" stroke-width="2"/>
+            <circle r="24" fill="url(#dayside)" transform="rotate(23.4)"/>
+            <ellipse rx="24" ry="5" fill="none" stroke="#ffd43b" stroke-width="2" transform="translate(0 -10) scale(0.92 1)"/>
+          </g>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.earthsun">Earth &amp; Sun</span>
+          <h2 data-i18n="Seasons & day length">Seasons &amp; day length</h2>
+          <p data-i18n="home.p.seasons">Why are winter days short and summer days long? Travel around the Sun and find out.</p>
+        </div>
+      </a>
+
+      <a class="card" href="sims/moon/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="The Moon growing from new Moon to full Moon" data-i18n-attr="aria-label:home.art.moon">
+          <rect width="320" height="180" fill="#070a14"/>
+          <g fill="#fff" opacity="0.6">
+            <circle cx="20" cy="25" r="1"/><circle cx="300" cy="20" r="1"/><circle cx="280" cy="160" r="1"/>
+            <circle cx="50" cy="160" r="1"/><circle cx="170" cy="15" r="1"/><circle cx="120" cy="165" r="1"/>
+          </g>
+          <circle cx="40" cy="98" r="22" fill="#2a2e3a"/>
+          <circle cx="100" cy="98" r="22" fill="#2a2e3a"/>
+          <path d="M100 76 A22 22 0 0 1 100 120 A11 22 0 0 0 100 76 Z" fill="#d9dbe0"/>
+          <circle cx="160" cy="98" r="22" fill="#2a2e3a"/>
+          <path d="M160 76 A22 22 0 0 1 160 120 A0 22 0 0 1 160 76 Z" fill="#d9dbe0"/>
+          <circle cx="220" cy="98" r="22" fill="#2a2e3a"/>
+          <path d="M220 76 A22 22 0 0 1 220 120 A11 22 0 0 1 220 76 Z" fill="#d9dbe0"/>
+          <circle cx="280" cy="98" r="22" fill="#2a2e3a"/>
+          <circle cx="280" cy="98" r="22" fill="#d9dbe0"/>
+          <g fill="#9a9ca4" opacity="0.7">
+            <circle cx="274" cy="90" r="6"/><circle cx="288" cy="94" r="4"/><circle cx="276" cy="108" r="3"/>
+          </g>
+          <circle cx="286" cy="88" r="2.5" fill="#ff3b5c" stroke="#fff" stroke-width="1"/>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.moon">Moon</span>
+          <h2 data-i18n="The Moon">The Moon</h2>
+          <p data-i18n="home.p.moon">Why does the Moon change shape? And why do we always see the same side of it?</p>
+        </div>
+      </a>
+
+      <a class="card" href="sims/solar-system/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="The Sun with four planets on circular orbits" data-i18n-attr="aria-label:home.art.solar">
+          <defs>
+            <radialGradient id="ssglow">
+              <stop offset="0.3" stop-color="#ffd75e"/>
+              <stop offset="1" stop-color="#ff8c00" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="320" height="180" fill="#070a14"/>
+          <g fill="#fff" opacity="0.6">
+            <circle cx="25" cy="20" r="1"/><circle cx="295" cy="30" r="1"/><circle cx="300" cy="160" r="1"/>
+            <circle cx="40" cy="150" r="1"/><circle cx="200" cy="12" r="1"/><circle cx="110" cy="170" r="1"/>
+          </g>
+          <g fill="none" stroke="#8fa3c8" opacity="0.5">
+            <circle cx="160" cy="90" r="24"/><circle cx="160" cy="90" r="42"/>
+            <circle cx="160" cy="90" r="62"/><circle cx="160" cy="90" r="84"/>
+          </g>
+          <circle cx="160" cy="90" r="22" fill="url(#ssglow)"/>
+          <circle cx="160" cy="90" r="9" fill="#ffd75e"/>
+          <circle cx="178" cy="75" r="3.5" fill="#b5aca3"/>
+          <circle cx="125" cy="108" r="5" fill="#4aa3ff"/>
+          <circle cx="125" cy="108" r="8.5" fill="none" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="216" cy="130" r="9" fill="#d8a86f"/>
+          <circle cx="102" cy="40" r="6" fill="#e6d08f"/>
+          <ellipse cx="102" cy="40" rx="11" ry="3.5" fill="none" stroke="#e6d08f" stroke-width="1.5" transform="rotate(-17 102 40)"/>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.planets">Planets</span>
+          <h2 data-i18n="The solar system">The solar system</h2>
+          <p data-i18n="home.p.solar">How long is a year on Jupiter? Watch the planets (and Pluto) circle the Sun in 3D, and find out how old you would be on each.</p>
+        </div>
+      </a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap" data-i18n="home.footer">Built for curious minds. All units are metric.</div>
+  </footer>
+  <script src="assets/js/site.js"></script>
+  <script src="i18n.js"></script>
+</body>
+</html>

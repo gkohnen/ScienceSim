@@ -1,0 +1,40 @@
+# Science Playground
+
+Interactive physics simulations for kids. Plain HTML, CSS and JavaScript: no build step, no dependencies.
+
+## Simulations
+
+- **Projectile motion** (`sims/projectile/`): launch a ball with adjustable speed, angle and gravity (Earth, Moon, planets, or a custom value).
+- **Pendulum** (`sims/pendulum/`): two pendulums side by side, with stopwatch, swing counter and energy bars.
+- **Cannons, rockets and orbits** (`sims/cannon/`): Newton's cannon and a rocket launch, from falling to orbiting to escaping, with an escape-speed challenge.
+- **Seasons & day length** (`sims/seasons/`): Earth's orbit and tilt, a day/night globe with continents, and a day-length chart for any latitude.
+- **The Moon** (`sims/moon/`): phases on any date, and why we always see the same side.
+- **The solar system** (`sims/solar-system/`): the planets and Pluto in 3D at their real positions and speeds, with zoom and tilt, and your age on each.
+
+Shared code lives in `assets/js/`:
+
+- `site.js`: language switch (English, French, Dutch), translation helper `Site.t`, number and date formatting (DD/MM/YYYY), saved settings, "Next experiment" links, the Space-key shortcut.
+- `bodies.js`: one table of facts about the Sun, planets, Moon and Pluto (gravity, radius, year, day, moons), used by every page.
+- `sphere.js`: draws lit, textured globes. `land.js`: continent outlines.
+
+## Languages
+
+English is the default. The EN / FR / NL buttons in the header switch language; the choice is remembered in the browser. A link can force a language with `?lang=fr` or `?lang=nl`.
+English text lives in each page's HTML and script; French and Dutch live in `i18n.js` next to each page (and `/i18n.js` for the home page, common words in `assets/js/site.js`).
+
+Data: continent outlines from Natural Earth (public domain); Moon map from NASA's Scientific Visualization Studio (public domain); planet orbits from NASA JPL's approximate Keplerian elements.
+
+## Run locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Adding a simulation
+
+1. Create a folder `sims/<name>/` with an `index.html` that links `../../assets/style.css`.
+2. Add a card for it in the root `index.html`.
+
+All links are relative, so the site works both at `https://gkohnen.github.io/` and in a project repository such as `https://gkohnen.github.io/sciencesim/`.

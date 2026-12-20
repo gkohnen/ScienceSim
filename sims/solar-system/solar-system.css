@@ -1,0 +1,146 @@
+/* Styles specific to the solar system simulation. */
+
+#space {
+  display: block;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  background: #070a14;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#space.grabbing { cursor: grabbing; }
+
+@media (max-width: 600px) {
+  #space { aspect-ratio: 1 / 1; }
+}
+
+.toolbar {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-row select { width: auto; flex: 0 1 auto; max-width: 100%; }
+
+.btn.small {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; }
+.seg .btn:first-child { border-radius: 10px 0 0 10px; }
+.seg .btn:last-child { border-radius: 0 10px 10px 0; margin-left: -1px; }
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: -1px;
+}
+.chip .dot { margin: 0; }
+
+.facts { margin: 0 0 10px; }
+.facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.facts dt { color: var(--muted); font-size: 0.85rem; }
+.facts dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+.fun {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+#birthday {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+#birthday.bad { border-color: #d6336c; }
+
+.ages { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.ages th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 4px 4px 0; }
+.ages td { padding: 4px 4px 4px 0; border-top: 1px solid var(--border); }
+.ages tr.sel td { font-weight: 700; color: var(--accent); }
+.ages small { color: var(--muted); }
+
+#chart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  #chart { aspect-ratio: 1 / 1; }
+}
+
+.btn.play {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  min-width: 92px;
+}
+.btn.play:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.slider { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.slider input[type="range"] { width: 90px; }
+#tilt-val { min-width: 2.4em; font-variant-numeric: tabular-nums; }
+#follow { margin: 2px 0 8px; }

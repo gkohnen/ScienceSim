@@ -1,0 +1,109 @@
+/* Styles specific to the Moon simulation. */
+
+.views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #070a14;
+}
+
+@media (max-width: 700px) {
+  .views { grid-template-columns: 1fr; }
+}
+
+.view { margin: 0; }
+
+.view canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.view figcaption {
+  padding: 6px 12px 10px;
+  font-size: 0.8rem;
+  color: #aab3c5;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.flag-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff3b5c;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.counters {
+  background: #070a14;
+  color: #dfe5f2;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0 12px 12px;
+  text-align: center;
+}
+
+.counters strong { color: #ffd43b; }
+
+.big-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.small {
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  flex: 1 1 auto;
+}
+
+.btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.buttons .btn { flex: 1 1 auto; }
+
+.phases {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .phases { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text);
+  background: #070a14;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.phase span { color: #dfe5f2; }
+
+.phase canvas {
+  width: 100%;
+  max-width: 56px;
+  aspect-ratio: 1 / 1;
+}
+
+.phase.current { border-color: var(--accent); }

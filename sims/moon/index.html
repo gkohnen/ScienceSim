@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="moon.title">The Moon · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:moon.meta" content="Why does the Moon change shape, and why do we always see the same side of it?">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="moon.css">
+</head>
+<body data-sim="moon">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ The Moon</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="The Moon">The Moon</h1>
+      <p data-i18n="moon.intro">Why does the Moon change shape? And why do we always see the same side of it?</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage">
+          <div class="views">
+            <figure class="view">
+              <canvas id="top" data-i18n-attr="aria-label:moon.topAria" aria-label="The Moon going around Earth, seen from far above the North Pole"></canvas>
+              <figcaption id="top-caption">Seen from far above the North Pole (sizes and distances not to scale)</figcaption>
+            </figure>
+            <figure class="view">
+              <canvas id="sky" data-i18n-attr="aria-label:moon.skyAria" aria-label="The Moon as it looks from Earth tonight"></canvas>
+              <figcaption data-i18n="moon.skyCaption">What we see from Earth. <span class="key"><span class="flag-dot"></span> our flag</span></figcaption>
+            </figure>
+          </div>
+          <div class="counters" id="counters">–</div>
+          <div class="readouts">
+            <div class="readout"><span class="label" data-i18n="Date">Date</span><span class="value" id="r-when">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Phase">Phase</span><span class="value" id="r-phase">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Lit part we see">Lit part we see</span><span class="value" id="r-lit">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Moon's age">Moon's age</span><span class="value" id="r-age">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Next full Moon">Next full Moon</span><span class="value" id="r-full">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Distance to the Moon">Distance to the Moon</span><span class="value" id="r-dist">–</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <h2 data-i18n="The Moon's phases">The Moon's phases</h2>
+          <div class="phases" id="phases"></div>
+          <p class="hint" data-i18n="moon.phaseHint">Click a phase to jump to the next time the Moon looks like that.</p>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <h2 data-i18n="When?">When?</h2>
+          <div class="control">
+            <div class="control-head">
+              <label for="day" data-i18n="Date">Date</label>
+              <span class="big-value" id="day-label">–</span>
+            </div>
+            <input type="range" id="day" min="1" max="365" step="1">
+            <div class="buttons" style="margin-top:8px">
+              <button class="btn small" id="prev" data-i18n="◀ 1 day">◀ 1 day</button>
+              <button class="btn small" id="tonight" data-i18n="Tonight">Tonight</button>
+              <button class="btn small" id="next" data-i18n="1 day ▶">1 day ▶</button>
+            </div>
+          </div>
+          <div class="buttons">
+            <button class="btn primary" id="play">▶ Play a month</button>
+          </div>
+          <p class="hint" data-i18n="moon.spaceTip">Tip: press <kbd>Space</kbd> to play a month or pause.</p>
+          <div class="inline-select">
+            <label for="speed" data-i18n="Speed">Speed</label>
+            <select id="speed">
+              <option value="0.5" data-i18n="½ day per second">½ day per second</option>
+              <option value="1" selected data-i18n="1 day per second">1 day per second</option>
+              <option value="2" data-i18n="2 days per second">2 days per second</option>
+              <option value="4" data-i18n="4 days per second">4 days per second</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="How does the Moon spin?">How does the Moon spin?</h2>
+          <div class="checks" role="radiogroup" data-i18n-attr="aria-label:Moon's spin" aria-label="Moon's spin">
+            <label><input type="radio" name="spin" value="1" checked> <span data-i18n="moon.spin1">Once per trip around Earth <strong>(real)</strong></span></label>
+            <label><input type="radio" name="spin" value="0"> <span data-i18n="Not at all">Not at all</span></label>
+            <label><input type="radio" name="spin" value="2"> <span data-i18n="Twice per trip">Twice per trip</span></label>
+          </div>
+          <p class="hint" data-i18n="moon.spinHint">Watch our flag, then try the other choices.</p>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="View">View</h2>
+          <div class="checks">
+            <label><input type="checkbox" id="true-scale"> <span data-i18n="True sizes and distances">True sizes and distances</span></label>
+            <label><input type="checkbox" id="south"> <span data-i18n="View from the southern hemisphere">View from the southern hemisphere</span></label>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="moon.learn.p1"><strong>The Moon doesn't shine by itself.</strong> Like Earth, it is lit by the Sun,
+          so one half of it is always in sunshine and the other half is dark.</p>
+        <p data-i18n="moon.learn.p2"><strong>Phases:</strong> as the Moon travels around Earth, we see more or less of its
+          sunny half. Between Earth and the Sun we only see its dark side: that's the
+          <em>new Moon</em>. On the far side of Earth from the Sun, we see the whole sunny half:
+          a <em>full Moon</em>. Earth's shadow has nothing to do with it!</p>
+        <p data-i18n="moon.learn.p3"><strong>Always the same face:</strong> the Moon spins on its own axis exactly once for
+          every trip around Earth, about every 27 days. So the same side always faces us, like a dancer who
+          keeps looking at their partner while walking around them. Long ago the Moon spun faster,
+          but Earth's pull slowed it down until it got "locked".</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="moon.try.1">Press <strong>Tonight</strong>. Then go outside and check: does the real Moon look the same?</li>
+          <li data-i18n="moon.try.2">Play a month. Is the Moon growing or shrinking when its right side is lit?</li>
+          <li data-i18n="moon.try.3">At full Moon, where are the Sun, Earth and Moon?</li>
+          <li data-i18n="moon.try.4">Choose <strong>"Not at all"</strong> for the spin and play a month. Can you see the Moon's far side now?</li>
+          <li data-i18n="moon.try.5">Does the Moon spin at all? Count its turns and its trips in the line under the pictures.</li>
+          <li data-i18n="moon.try.6">Tick <strong>True sizes and distances</strong>. How many Earths would fit between Earth and the Moon?</li>
+          <li data-i18n="moon.try.7">Tick <strong>View from the southern hemisphere</strong>. What do children in Australia see?</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="moon.old.p1">The Moon goes around Earth in 27.3 days (relative to the stars).
+            But Earth also moves around the Sun, so it takes 29.5 days for the Moon to come back to the same
+            phase.</p>
+          <p data-i18n="moon.old.p2">If the angle between the Sun and the Moon, seen from Earth, is <var>E</var>, the lit part we see is:</p>
+          <div class="formula">lit part = (1 − cos E) / 2</div>
+          <p data-i18n="moon.old.p3">The Moon's orbit is slightly oval and tilted by 5°, so it wobbles a little as seen from
+            Earth. Thanks to this wobble we can see 59&nbsp;% of its surface over time, not just 50&nbsp;%.
+            The tilt is also why we don't get an eclipse every month.</p>
+          <p data-i18n="moon.old.p4">The Moon's positions here come from a simplified version of the formulas astronomers use;
+            phases are correct to within a few hours.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="moon.credits">Moon map: NASA Scientific Visualization Studio (public domain). Continent outlines: Natural Earth (public domain).</span></div>
+  </footer>
+
+  <script src="../../assets/js/land.js"></script>
+  <script src="../../assets/js/sphere.js"></script>
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/bodies.js"></script>
+  <script src="i18n.js"></script>
+  <script src="moon.js"></script>
+</body>
+</html>

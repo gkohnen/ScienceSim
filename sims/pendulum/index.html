@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="pend.title">Pendulum · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:pend.meta" content="Swing two pendulums side by side. What makes a swing go faster or slower: the string, the weight, or the angle?">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="pendulum.css">
+</head>
+<body data-sim="pendulum">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Pendulum</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Pendulum">Pendulum</h1>
+      <p data-i18n="pend.intro">What makes a swing go faster or slower? Set up two pendulums, let them go, and find out!</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage">
+          <canvas id="scene" data-i18n-attr="aria-label:pend.canvasAria" aria-label="Two pendulums hanging from a ceiling and swinging side by side"></canvas>
+          <div class="pend-cards">
+            <div class="pend-card">
+              <h3><span class="swatch" style="background:#ff7a1a"></span> <span data-i18n="Pendulum A">Pendulum A</span></h3>
+              <dl>
+                <dt data-i18n="Stopwatch">Stopwatch</dt><dd id="t-a">0.00 s</dd>
+                <dt data-i18n="Swings counted">Swings counted</dt><dd id="n-a">0</dd>
+                <dt data-i18n="Last swing">Last swing</dt><dd id="last-a">–</dd>
+                <dt data-i18n="Average swing">Average swing</dt><dd id="avg-a">–</dd>
+                <dt data-i18n="Formula says">Formula says</dt><dd id="pred-a">–</dd>
+              </dl>
+              <div class="ebar">
+                <div class="ebar-head"><span data-i18n="Height energy">Height energy</span><span id="pe-a">0 J</span></div>
+                <div class="ebar-track"><div class="ebar-fill pe" id="pe-bar-a"></div></div>
+              </div>
+              <div class="ebar">
+                <div class="ebar-head"><span data-i18n="Speed energy">Speed energy</span><span id="ke-a">0 J</span></div>
+                <div class="ebar-track"><div class="ebar-fill ke" id="ke-bar-a"></div></div>
+              </div>
+            </div>
+            <div class="pend-card">
+              <h3><span class="swatch" style="background:#00c2b3"></span> <span data-i18n="Pendulum B">Pendulum B</span></h3>
+              <dl>
+                <dt data-i18n="Stopwatch">Stopwatch</dt><dd id="t-b">0.00 s</dd>
+                <dt data-i18n="Swings counted">Swings counted</dt><dd id="n-b">0</dd>
+                <dt data-i18n="Last swing">Last swing</dt><dd id="last-b">–</dd>
+                <dt data-i18n="Average swing">Average swing</dt><dd id="avg-b">–</dd>
+                <dt data-i18n="Formula says">Formula says</dt><dd id="pred-b">–</dd>
+              </dl>
+              <div class="ebar">
+                <div class="ebar-head"><span data-i18n="Height energy">Height energy</span><span id="pe-b">0 J</span></div>
+                <div class="ebar-track"><div class="ebar-fill pe" id="pe-bar-b"></div></div>
+              </div>
+              <div class="ebar">
+                <div class="ebar-head"><span data-i18n="Speed energy">Speed energy</span><span id="ke-b">0 J</span></div>
+                <div class="ebar-track"><div class="ebar-fill ke" id="ke-bar-b"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <h2 data-i18n="Let it swing">Let it swing</h2>
+          <div class="buttons">
+            <button class="btn primary" id="release">Release!</button>
+            <button class="btn" id="pause" disabled>Pause</button>
+            <button class="btn" id="reset" data-i18n="Reset">Reset</button>
+          </div>
+          <p class="hint" data-i18n="pend.tip">Tip: press <kbd>Space</kbd> to release. One swing = there <em>and back</em>.</p>
+        </div>
+
+        <div class="panel pend-panel">
+          <h2><span class="swatch" style="background:#ff7a1a"></span> <span data-i18n="Pendulum A">Pendulum A</span></h2>
+          <div class="control">
+            <div class="control-head">
+              <label for="len-a" data-i18n="String length">String length</label>
+              <span class="num"><input type="number" id="len-a-num" min="0.1" max="5" step="0.01" data-i18n-attr="aria-label:Length of pendulum A in metres" aria-label="Length of pendulum A in metres"> m</span>
+            </div>
+            <input type="range" id="len-a" min="0.1" max="5" step="0.05">
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="mass-a" data-i18n="Weight">Weight</label>
+              <span class="num"><input type="number" id="mass-a-num" min="0.1" max="10" step="0.1" data-i18n-attr="aria-label:Weight of pendulum A in kilograms" aria-label="Weight of pendulum A in kilograms"> kg</span>
+            </div>
+            <input type="range" id="mass-a" min="0.1" max="10" step="0.1">
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="ang-a" data-i18n="Starting angle">Starting angle</label>
+              <span class="num"><input type="number" id="ang-a-num" min="1" max="80" step="1" data-i18n-attr="aria-label:Starting angle of pendulum A in degrees" aria-label="Starting angle of pendulum A in degrees"> °</span>
+            </div>
+            <input type="range" id="ang-a" min="1" max="80" step="1">
+          </div>
+        </div>
+
+        <div class="panel pend-panel">
+          <h2><span class="swatch" style="background:#00c2b3"></span> <span data-i18n="Pendulum B">Pendulum B</span></h2>
+          <div class="control">
+            <div class="control-head">
+              <label for="len-b" data-i18n="String length">String length</label>
+              <span class="num"><input type="number" id="len-b-num" min="0.1" max="5" step="0.01" data-i18n-attr="aria-label:Length of pendulum B in metres" aria-label="Length of pendulum B in metres"> m</span>
+            </div>
+            <input type="range" id="len-b" min="0.1" max="5" step="0.05">
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="mass-b" data-i18n="Weight">Weight</label>
+              <span class="num"><input type="number" id="mass-b-num" min="0.1" max="10" step="0.1" data-i18n-attr="aria-label:Weight of pendulum B in kilograms" aria-label="Weight of pendulum B in kilograms"> kg</span>
+            </div>
+            <input type="range" id="mass-b" min="0.1" max="10" step="0.1">
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="ang-b" data-i18n="Starting angle">Starting angle</label>
+              <span class="num"><input type="number" id="ang-b-num" min="1" max="80" step="1" data-i18n-attr="aria-label:Starting angle of pendulum B in degrees" aria-label="Starting angle of pendulum B in degrees"> °</span>
+            </div>
+            <input type="range" id="ang-b" min="1" max="80" step="1">
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="Both pendulums">Both pendulums</h2>
+          <div class="control">
+            <div class="control-head">
+              <label for="body" data-i18n="Where are we?">Where are we?</label>
+            </div>
+            <select id="body"></select>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="gravity" data-i18n="Gravity (g)">Gravity (g)</label>
+              <span class="num"><input type="number" id="gravity-num" min="0.1" max="300" step="0.01" data-i18n-attr="aria-label:Gravity in metres per second squared" aria-label="Gravity in metres per second squared"> m/s²</span>
+            </div>
+            <input type="range" id="gravity" min="0.1" max="30" step="0.01">
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" id="friction"> <span data-i18n="Air friction (swings slowly die down)">Air friction (swings slowly die down)</span></label>
+          </div>
+          <div class="inline-select">
+            <label for="playback" data-i18n="Playback speed">Playback speed</label>
+            <select id="playback">
+              <option value="0.25" data-i18n="¼× (slow motion)">¼× (slow motion)</option>
+              <option value="0.5">½×</option>
+              <option value="1" selected data-i18n="1× (real time)">1× (real time)</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+          <p class="hint" data-i18n="Changing a setting puts both pendulums back at their start.">Changing a setting puts both pendulums back at their start.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="pend.learn.p1">A pendulum is a weight hanging on a string. Lift it, let go, and gravity pulls it
+          back down. It swings through the bottom, rises on the other side, and comes back.</p>
+        <ul>
+          <li data-i18n="pend.learn.l1"><strong>Height energy</strong> (blue) is stored when the weight is up high.
+            <strong>Speed energy</strong> (orange) is what it has when it moves fast.
+            Watch the bars: they swap back and forth. The weight is fastest at the bottom and
+            stops for a moment at each end.</li>
+          <li data-i18n="pend.learn.l2"><strong>The string length matters a lot.</strong> A long pendulum takes its time.
+            A short one swings quickly.</li>
+          <li data-i18n="pend.learn.l3"><strong>The weight does not matter.</strong> A heavy bob is pulled harder by
+            gravity, but it is also harder to move. The two cancel out exactly. (Galileo
+            noticed this about 400 years ago.)</li>
+          <li data-i18n="pend.learn.l4"><strong>Gravity matters.</strong> With weaker gravity the swing is slower.</li>
+        </ul>
+        <p style="margin-top:10px" data-i18n="pend.learn.p2">The time for one swing, there and back, is called the
+          <strong>period</strong>. Count a few swings and the average will be very steady.
+          That is why pendulums were used in clocks.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="pend.try.1">Make A very light and B very heavy. Release both. Who wins?</li>
+          <li data-i18n="pend.try.2">Make B's string 4 times longer than A's. How many times slower is B?
+            Try 9 times longer too.</li>
+          <li data-i18n="pend.try.3">Use the same pendulums on Earth and then on the Moon. Which swings slower? How much?</li>
+          <li data-i18n="pend.try.4">Start A at a small angle and B at a big one. Do they stay together?</li>
+          <li data-i18n="pend.try.5"><strong>Build a clock!</strong> Find a string length where one swing
+            (there and back) takes exactly 1 second.</li>
+          <li data-i18n="pend.try.6">Turn on air friction. What happens to the energy bars? Does the time per swing change?</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="pend.old.p1">For small swings, the period depends only on the length <var>L</var> and gravity <var>g</var>:</p>
+          <div class="formula">T = 2π · √(L / g)</div>
+          <div class="formula">Height energy = m · g · L · (1 − cos θ)</div>
+          <div class="formula">Speed energy = ½ · m · (L · ω)²</div>
+          <p data-i18n="pend.old.p2">The mass <var>m</var> is not in the period formula. It only changes the energy numbers.</p>
+          <p data-i18n="pend.old.p3">The formula is only exact for tiny swings. This simulation solves the full
+            equation, so you can see the difference: a swing starting at 80° takes about
+            14% longer than the formula says, while one starting at 20° is less than 1% off.</p>
+          <p data-i18n="pend.old.p4">Build a clock: for T = 1 s on Earth, L = g·T² / (4π²) ≈ 0.25 m.</p>
+          <p data-i18n="pend.old.p5">Fun fact: a grandfather clock ticks on every half swing, so each tick is 1 second
+            when a full swing takes 2 seconds. That needs a pendulum about 1 m long, which is
+            why those clocks are so tall.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="pend.footer">The string has no weight and the pivot has no friction. Air friction is optional.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/bodies.js"></script>
+  <script src="i18n.js"></script>
+  <script src="pendulum.js"></script>
+</body>
+</html>

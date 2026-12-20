@@ -1,0 +1,120 @@
+/* Styles specific to Newton's cannon. */
+
+.stage canvas { background: #05070f; }
+
+.quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.quick .btn {
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.quick .btn small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.body-note {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+
+.outcome-ok { font-weight: 600; }
+
+/* ---------- Mode switch ---------- */
+.mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 0 0 16px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mode-btn {
+  padding: 9px 8px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.mode-btn + .mode-btn { border-left: 2px solid var(--accent); }
+.mode-btn[aria-checked="true"] { background: var(--accent); color: var(--accent-text); }
+.mode-btn:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
+[hidden] { display: none !important; }
+
+/* ---------- Speed meter ---------- */
+.meter {
+  margin-top: 12px;
+  padding: 12px 16px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.meter-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.meter-head strong { font-size: 1.1rem; }
+.meter-track {
+  position: relative;
+  height: 20px;
+  margin-bottom: 52px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.meter-fill {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 0;
+  border-radius: 9px;
+  background: #e0533d;
+}
+.meter-fill.orbit { background: #2e9e4f; }
+.meter-fill.escape { background: #2b7de0; }
+.meter.s-falling .meter-head strong { color: #d4432d; }
+.meter.s-orbit .meter-head strong { color: #23863f; }
+.meter.s-escape .meter-head strong { color: #2b7de0; }
+.meter-mark {
+  position: absolute; top: -4px; bottom: -4px;
+  width: 0;
+  border-left: 3px solid var(--text);
+}
+.meter-mark.escape { border-left-color: #2b7de0; }
+.meter-mark.orbit { border-left-color: #23863f; }
+.meter-mark span {
+  position: absolute; top: 100%; left: 0;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  font-size: 0.75rem; line-height: 1.2; text-align: center;
+  color: var(--text);
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+.meter-legend { font-size: 0.8rem; color: var(--muted); }
+
+/* ---------- Challenge ---------- */
+.ch-line { margin: 0 0 8px; font-size: 0.92rem; }
+.ch-reveal {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid #2b7de0;
+  border-radius: 8px;
+}
+.ch-reveal .formula { margin: 6px 0; }
+td.type-rocket, td.type-cannon { text-align: left; }
+/* Keep the two meter labels from colliding: orbit's text sits left of its mark, escape's to the right. */
+.meter-mark.orbit span { transform: translateX(-100%); text-align: right; padding-right: 5px; }
+.meter-mark.escape span { transform: none; text-align: left; padding-left: 5px; }

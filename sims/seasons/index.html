@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="seasons.pageTitle">Seasons &amp; Day Length · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:seasons.desc" content="Watch Earth travel around the Sun and find out why winter days are short and summer days are long.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="seasons.css">
+</head>
+<body data-sim="seasons">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Seasons &amp; day length</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="seasons.h1">Seasons &amp; day length</h1>
+      <p data-i18n="seasons.intro">Why are winter days so short? Move through the year and watch Earth, the Sun and your home.</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage">
+          <div class="views">
+            <figure class="view">
+              <canvas id="orbit" data-i18n-attr="aria-label:seasons.orbitAria" aria-label="Earth travelling around the Sun, seen from space"></canvas>
+              <figcaption data-i18n="seasons.orbitCap">Earth's trip around the Sun (sizes and distances not to scale)</figcaption>
+            </figure>
+            <figure class="view">
+              <canvas id="globe" data-i18n-attr="aria-label:seasons.globeAria" aria-label="Close-up of Earth with its day and night sides"></canvas>
+              <figcaption>
+                <span data-i18n="seasons.globeCap">Close-up, with sunlight coming from the right.</span>
+                <span class="key"><span class="key-line day"></span> <span data-i18n="seasons.keyDay">your latitude by day</span></span>
+                <span class="key"><span class="key-line night"></span> <span data-i18n="seasons.keyNight">by night</span></span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="readouts">
+            <div class="readout"><span class="label" data-i18n="Date &amp; time">Date &amp; time</span><span class="value" id="r-when">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Sunrise">Sunrise</span><span class="value" id="r-rise">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Sunset">Sunset</span><span class="value" id="r-set">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Day length">Day length</span><span class="value" id="r-length">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Sun height at noon">Sun height at noon</span><span class="value" id="r-noon">–</span></div>
+            <div class="readout"><span class="label" data-i18n="Distance to the Sun">Distance to the Sun</span><span class="value" id="r-dist">–</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px">
+          <h2 data-i18n="Hours of daylight through the year">Hours of daylight through the year</h2>
+          <canvas id="chart" data-i18n-attr="aria-label:seasons.chartAria" aria-label="Chart of day length for every day of the year"></canvas>
+          <p class="hint" data-i18n="seasons.chartHint">Click or drag on the chart to jump to a date.</p>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <h2 data-i18n="When?">When?</h2>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="day" data-i18n="Date">Date</label>
+              <span class="big-value" id="day-label">–</span>
+            </div>
+            <input type="range" id="day" min="1" max="365" step="1">
+            <div class="date-buttons">
+              <button class="btn small" data-date="20/03"><span data-i18n="Spring equinox">Spring equinox</span><br><span>20/03</span></button>
+              <button class="btn small" data-date="21/06"><span data-i18n="Longest day">Longest day</span><br><span>21/06</span></button>
+              <button class="btn small" data-date="22/09"><span data-i18n="Autumn equinox">Autumn equinox</span><br><span>22/09</span></button>
+              <button class="btn small" data-date="21/12"><span data-i18n="Shortest day">Shortest day</span><br><span>21/12</span></button>
+            </div>
+            <button class="btn small wide" id="today" data-i18n="Today">Today</button>
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="time" data-i18n="Time of day">Time of day</label>
+              <span class="big-value" id="time-label">–</span>
+            </div>
+            <input type="range" id="time" min="0" max="1435" step="5">
+            <p class="hint" id="time-note"></p>
+          </div>
+
+          <div class="buttons">
+            <button class="btn" id="play-day">▶ Play a day</button>
+            <button class="btn primary" id="play-year">▶ Play a year</button>
+          </div>
+          <p class="hint" data-i18n="seasons.tip">Tip: press <kbd>Space</kbd> to play or pause the year.</p>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="Where?">Where?</h2>
+          <div class="control">
+            <div class="control-head"><label for="place" data-i18n="Your home">Your home</label></div>
+            <select id="place"></select>
+          </div>
+          <div class="control">
+            <div class="control-head">
+              <label for="lat" data-i18n="Latitude">Latitude</label>
+              <span class="big-value" id="lat-label">–</span>
+            </div>
+            <input type="range" id="lat" min="-90" max="90" step="0.1">
+          </div>
+          <div class="control" style="margin-bottom:0">
+            <div class="control-head"><label for="compare" data-i18n="Compare with">Compare with</label></div>
+            <select id="compare"></select>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="What if…?">What if…?</h2>
+          <div class="control" style="margin-bottom:8px">
+            <div class="control-head">
+              <label for="tilt" data-i18n="Earth's tilt">Earth's tilt</label>
+              <span class="big-value" id="tilt-label">–</span>
+            </div>
+            <input type="range" id="tilt" min="0" max="90" step="0.1">
+          </div>
+          <button class="btn small wide" id="tilt-reset" data-i18n="seasons.tiltReset">Back to the real tilt (23.4°)</button>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="seasons.learn.p1"><strong>Day and night:</strong> Earth spins around once a day. The half facing the
+          Sun has daytime; the other half has night. Turn the <em>time of day</em> slider and
+          watch your home travel from night into day.</p>
+        <p data-i18n="seasons.learn.p2"><strong>Earth is tilted.</strong> Its spinning axis leans over by 23.4°, and it always
+          leans the <em>same way in space</em>, towards the Pole Star. In the space view, notice
+          that the axis never turns as Earth goes around the Sun.</p>
+        <p data-i18n="seasons.learn.p3"><strong>That tilt makes the seasons.</strong> Around 21/06 the North Pole leans
+          <em>towards</em> the Sun. Look at your latitude line on the close-up: most of it is
+          in daylight, so the day is long, and the Sun climbs high in the sky. Around 21/12 the
+          North Pole leans <em>away</em>: most of the line is in the dark, days are short and
+          the Sun stays low.</p>
+        <p data-i18n="seasons.learn.p4"><strong>It's not about distance!</strong> Earth is actually <em>closest</em> to the
+          Sun around 03/01, in the middle of our winter. Check the distance readout.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="seasons.try.1">Press <strong>Shortest day</strong>. How many hours of daylight does your home get? And on the <strong>Longest day</strong>?</li>
+          <li data-i18n="seasons.try.2">Pick <strong>Sydney</strong>. When is their summer?</li>
+          <li data-i18n="seasons.try.3">Compare with the <strong>Equator</strong>. Why is its curve almost flat?</li>
+          <li data-i18n="seasons.try.4">Pick <strong>Tromsø</strong> and press <strong>Shortest day</strong>. Will the Sun rise at all?</li>
+          <li data-i18n="seasons.try.5">Press the two <strong>equinox</strong> buttons. What do you notice about the day length everywhere?</li>
+          <li data-i18n="seasons.try.6">Set the tilt to <strong>0°</strong>. What happens to the seasons? Then try 90°!</li>
+          <li data-i18n="seasons.try.7">When is Earth closest to the Sun? Is it summer or winter for you then?</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="seasons.older.p1">The Sun's <em>declination</em> δ is how far north or south of the
+            equator it is overhead. With tilt ε and the Sun's position along its yearly path λ:</p>
+          <div class="formula">sin δ = sin ε · sin λ</div>
+          <p data-i18n="seasons.older.p2">At latitude φ, the Sun rises and sets when the hour angle H₀ satisfies:</p>
+          <div class="formula">cos H₀ = (sin(−0.83°) − sin φ · sin δ) / (cos φ · cos δ)</div>
+          <div class="formula">Day length = 2 · H₀ / 15° per hour</div>
+          <p data-i18n="seasons.older.p3">The −0.83° accounts for the size of the Sun's disc and for the air bending
+            sunlight. That's why even on an equinox the day lasts a little more than 12 hours.</p>
+          <p data-i18n="seasons.older.p4">Noon Sun height = 90° − |φ − δ|. Earth's orbit is slightly oval (eccentricity
+            0.017), which also makes noon drift a few minutes during the year.</p>
+          <p data-i18n="seasons.older.p5">Fun fact: Earth turns once in 23 h 56 min. But because it also moves along its
+            orbit, it has to turn a tiny bit more before the Sun is back in the same place:
+            that makes 24 h.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="seasons.credits">Continent outlines: Natural Earth (public domain).</span></div>
+  </footer>
+
+  <script src="../../assets/js/land.js"></script>
+  <script src="../../assets/js/sphere.js"></script>
+  <script src="../../assets/js/site.js"></script>
+  <script src="../../assets/js/bodies.js"></script>
+  <script src="i18n.js"></script>
+  <script src="seasons.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+/* Styles specific to the seasons simulation. */
+
+.views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #070a14;
+}
+
+@media (max-width: 700px) {
+  .views { grid-template-columns: 1fr; }
+  .view:first-child canvas { aspect-ratio: 3 / 2; }
+}
+
+.view { margin: 0; }
+
+.view canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.view figcaption {
+  padding: 6px 12px 10px;
+  font-size: 0.8rem;
+  color: #aab3c5;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  white-space: nowrap;
+}
+
+.key-line {
+  display: inline-block;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.key-line.day { background: #ffd43b; }
+.key-line.night { background: #b197fc; }
+
+#chart {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+@media (max-width: 600px) {
+  #chart { aspect-ratio: 3 / 2; }
+}
+
+.big-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.btn.small {
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.btn.small span {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.btn.wide {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.buttons .btn { flex: 1 1 auto; }
