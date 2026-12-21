@@ -167,7 +167,7 @@ Site.addStrings({
     'Got it!': 'C’est bon\u00a0!',
     'rub.scanBack': 'Retour',
     'Switch camera': 'Changer de caméra',
-    'rub.scanTips': 'Tiens la face bien à plat et proche, pour qu’elle remplisse le carré. Utilise la lumière du jour ou une lampe puissante, et évite les reflets brillants. Appuie sur <kbd>Espace</kbd> pour «\u00a0C’est bon\u00a0!\u00a0». La vidéo reste sur ton appareil\u00a0: rien n’est enregistré ni envoyé.',
+    'rub.scanTips': 'Tiens la face bien à plat et proche, pour qu’elle remplisse le contour. Utilise la lumière du jour ou une lampe puissante, et évite les reflets brillants. Appuie sur <kbd>Espace</kbd> pour «\u00a0C’est bon\u00a0!\u00a0». La vidéo reste sur ton appareil\u00a0: rien n’est enregistré ni envoyé.',
     'Show the <strong>green</strong> face to the camera, with <strong>yellow on top</strong>.': 'Montre la face <strong>verte</strong> à la caméra, avec le <strong>jaune en haut</strong>.',
     'Turn the whole cube a quarter turn to the left: now <strong>orange</strong> faces the camera. Yellow stays on top.': 'Tourne tout le cube d’un quart de tour vers la gauche\u00a0: maintenant, c’est l’<strong>orange</strong> qui regarde la caméra. Le jaune reste en haut.',
     'Turn it a quarter turn to the left again: <strong>blue</strong> faces the camera.': 'Encore un quart de tour vers la gauche\u00a0: le <strong>bleu</strong> regarde la caméra.',
@@ -181,6 +181,7 @@ Site.addStrings({
     'Face {n} of 6': 'Face {n} sur 6',
     'Waiting for the camera…': 'En attente de la caméra…',
     'The middle sticker looks {seen}, but it should be {want}. Show the {want} face, or press "Got it" again if it is right.': 'L’autocollant du milieu a l’air {seen}, mais il devrait être {want}. Montre la face {want}, ou appuie encore sur «\u00a0C’est bon\u00a0!\u00a0» si c’est juste.',
+    'Scanned! Check that the screen Pyraminx looks like yours, then press "Solve it step by step".': 'Scanné\u00a0! Vérifie que le Pyraminx à l’écran ressemble au tien, puis appuie sur «\u00a0Résoudre pas à pas\u00a0».',
     'Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".': 'Scanné\u00a0! Vérifie que le cube à l’écran ressemble au tien, puis appuie sur «\u00a0Résoudre pas à pas\u00a0».',
     'Scanned! Some colours look wrong. Tap the stickers that differ from your cube to fix them, then press "Check my cube".': 'Scanné\u00a0! Certaines couleurs semblent fausses. Touche les autocollants qui ne sont pas comme sur ton cube pour les corriger, puis appuie sur «\u00a0Vérifier mon cube\u00a0».',
     // 2×2
@@ -466,7 +467,7 @@ Site.addStrings({
     'Got it!': 'Gelukt!',
     'rub.scanBack': 'Terug',
     'Switch camera': 'Andere camera',
-    'rub.scanTips': 'Houd het vlak recht en dichtbij, zodat het het vierkant vult. Gebruik daglicht of een felle lamp en vermijd glimmende weerspiegelingen. Druk op <kbd>Spatie</kbd> voor “Gelukt!”. De video blijft op je toestel: er wordt niets opgenomen of verstuurd.',
+    'rub.scanTips': 'Houd het vlak recht en dichtbij, zodat het de omtrek vult. Gebruik daglicht of een felle lamp en vermijd glimmende weerspiegelingen. Druk op <kbd>Spatie</kbd> voor “Gelukt!”. De video blijft op je toestel: er wordt niets opgenomen of verstuurd.',
     'Show the <strong>green</strong> face to the camera, with <strong>yellow on top</strong>.': 'Toon het <strong>groene</strong> vlak aan de camera, met <strong>geel boven</strong>.',
     'Turn the whole cube a quarter turn to the left: now <strong>orange</strong> faces the camera. Yellow stays on top.': 'Draai de hele kubus een kwartslag naar links: nu kijkt <strong>oranje</strong> naar de camera. Geel blijft boven.',
     'Turn it a quarter turn to the left again: <strong>blue</strong> faces the camera.': 'Nog een kwartslag naar links: <strong>blauw</strong> kijkt naar de camera.',
@@ -480,6 +481,7 @@ Site.addStrings({
     'Face {n} of 6': 'Vlak {n} van 6',
     'Waiting for the camera…': 'Wachten op de camera…',
     'The middle sticker looks {seen}, but it should be {want}. Show the {want} face, or press "Got it" again if it is right.': 'De middelste sticker lijkt {seen}, maar het zou {want} moeten zijn. Toon het {want} vlak, of druk nog eens op “Gelukt!” als het klopt.',
+    'Scanned! Check that the screen Pyraminx looks like yours, then press "Solve it step by step".': 'Gescand! Kijk of de Pyraminx op het scherm op de jouwe lijkt en druk dan op “Los het stap voor stap op”.',
     'Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".': 'Gescand! Kijk of de kubus op het scherm op de jouwe lijkt en druk dan op “Los het stap voor stap op”.',
     'Scanned! Some colours look wrong. Tap the stickers that differ from your cube to fix them, then press "Check my cube".': 'Gescand! Sommige kleuren lijken fout. Tik op de stickers die anders zijn dan op je kubus om ze te verbeteren en druk dan op “Controleer mijn kubus”.',
     // 2×2

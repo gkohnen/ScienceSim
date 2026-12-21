@@ -710,7 +710,9 @@
       S.cube = cube; S.base = P.clone(cube); S.history = [];
       setFront('F');
       afterChange();
-      msg(t('Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".'));
+      msg(isPyra()
+        ? t('Scanned! Check that the screen Pyraminx looks like yours, then press "Solve it step by step".')
+        : t('Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".'));
       return;
     }
     startPaint();                       // Cancel goes back to the cube from before the scan
