@@ -169,7 +169,7 @@ code {
 }
 @media (max-width: 640px) { .scan-box { grid-template-columns: minmax(0, 1fr); } }
 .scan-box[hidden] { display: none; }
-.scan-view { width: 100%; aspect-ratio: 1; border-radius: 10px; display: block; background: #000; }
+.stage canvas.scan-view, .scan-view { width: 100%; aspect-ratio: 1; border-radius: 10px; display: block; background: #000; }
 .scan-title { font-weight: 700; font-size: 1.05rem; }
 .scan-instr { margin: 6px 0 10px; }
 .scan-box .hint { color: #9aa3b5; }
@@ -186,13 +186,15 @@ code {
 .scan-thumb span { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.15); }
 
 /* 3×3 or 2×2 */
-html[data-cube="2"] [data-only="3"], html[data-cube="3"] [data-only="2"] { display: none !important; }
+[data-only].off { display: none !important; }
 .size-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .size-label { font-weight: 600; }
 .seg { display: inline-flex; }
-.seg .btn { border-radius: 0; min-width: 64px; }
+.seg { flex-wrap: wrap; }
+.seg .btn { border-radius: 0; min-width: 54px; margin-left: -1px; }
 .seg .btn:first-child { border-radius: 10px 0 0 10px; }
-.seg .btn:last-child { border-radius: 0 10px 10px 0; margin-left: -1px; }
-.scan-thumb.two { grid-template-columns: repeat(2, 15px); }
-.scan-thumb.two span { width: 15px; height: 15px; }
+.seg .btn:last-child { border-radius: 0 10px 10px 0; }
+.scan-thumb span { width: var(--cell, 10px) !important; height: var(--cell, 10px) !important; }
+.scan-thumb.tri { display: block; padding: 2px; }
 .seg .btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.face-grid .btn.inner { color: #3ec9ff; }

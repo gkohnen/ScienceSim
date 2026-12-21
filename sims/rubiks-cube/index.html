@@ -31,8 +31,11 @@
         <div class="size-pick">
           <span class="size-label" data-i18n="Which cube do you have?">Which cube do you have?</span>
           <div class="seg" role="group" aria-label="Cube size" data-i18n-attr="aria-label:Cube size">
-            <button class="btn small active" data-size="3" aria-pressed="true">3×3</button>
             <button class="btn small" data-size="2" aria-pressed="false">2×2</button>
+            <button class="btn small active" data-size="3" aria-pressed="true">3×3</button>
+            <button class="btn small" data-size="4" aria-pressed="false">4×4</button>
+            <button class="btn small" data-size="5" aria-pressed="false">5×5</button>
+            <button class="btn small" data-size="pyra" aria-pressed="false">Pyraminx</button>
           </div>
         </div>
         <div class="stage">
@@ -107,7 +110,9 @@
               <option value="0" data-i18n="Instant">Instant</option>
             </select>
           </div>
-          <p class="hint" data-i18n="rub.keys">Keyboard: <kbd>U</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>B</kbd> turn a face, add <kbd>Shift</kbd> to turn it backwards. Drag the cube to look around it.</p>
+          <p class="hint" data-only="2 3" data-i18n="rub.keys">Keyboard: <kbd>U</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>B</kbd> turn a face, add <kbd>Shift</kbd> to turn it backwards. Drag the cube to look around it.</p>
+          <p class="hint" data-only="4 5" data-i18n="rub.keysBig">A small letter turns the layer just inside that face: <code>r</code> is the layer next to <code>R</code>. Keyboard: <kbd>U</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>B</kbd> turn the outer layers, add <kbd>Shift</kbd> to turn backwards.</p>
+          <p class="hint" data-only="pyra" data-i18n="rub.keysPyra"><code>U</code> <code>L</code> <code>R</code> <code>B</code> turn a corner with two layers (top, left, right, back). Small letters turn only the little tip. Turns go a third of a turn clockwise, as if you looked at that corner from outside.</p>
         </div>
 
         <div class="panel">
@@ -124,7 +129,8 @@
           </div>
           <div class="paint-box" id="paint-box" hidden>
             <div class="palette" id="palette" role="radiogroup" aria-label="Paint colour" data-i18n-attr="aria-label:Paint colour"></div>
-            <p class="hint" data-i18n="rub.paintHow">Pick a colour, then click stickers. Drag to see the other sides. The centres can't be painted: they never move.</p>
+            <p class="hint" data-only="3 5" data-i18n="rub.paintHow">Pick a colour, then click stickers. Drag to see the other sides. The centres can't be painted: they never move.</p>
+            <p class="hint" data-only="2 4 pyra" data-i18n="rub.paintHow2">Pick a colour, then click stickers. Drag to see the other sides.</p>
             <div class="buttons">
               <button class="btn primary" id="paint-done" data-i18n="Check my cube">Check my cube</button>
               <button class="btn" id="paint-grey" data-i18n="Start from grey">Start from grey</button>
@@ -138,10 +144,10 @@
           <h2 data-i18n="Take it apart">Take it apart</h2>
           <p class="hint" data-i18n="rub.apartHint">Pretend you popped pieces out and put them back wrong. Can the cube still be solved?</p>
           <div class="buttons">
-            <button class="btn" id="t-twist" data-i18n="Twist a corner">Twist a corner</button>
-            <button class="btn" id="t-flip" data-only="3" data-i18n="Flip an edge">Flip an edge</button>
-            <button class="btn" id="t-swap" data-only="3" data-i18n="Swap two edges">Swap two edges</button>
-            <button class="btn" id="t-swapc" data-i18n="Swap two corners">Swap two corners</button>
+            <button class="btn" id="t-twist" data-only="2 3 4 5" data-i18n="Twist a corner">Twist a corner</button>
+            <button class="btn" id="t-flip" data-only="3 4 5 pyra" data-i18n="Flip an edge">Flip an edge</button>
+            <button class="btn" id="t-swap" data-only="3 4 5 pyra" data-i18n="Swap two edges">Swap two edges</button>
+            <button class="btn" id="t-swapc" data-only="2 3 4 5" data-i18n="Swap two corners">Swap two corners</button>
           </div>
           <ul class="rules" id="rules"></ul>
           <p class="verdict" id="verdict"></p>
@@ -155,12 +161,17 @@
           <div class="control">
             <div class="control-head"><label for="rep-preset" data-i18n="Moves to repeat">Moves to repeat</label></div>
             <select id="rep-preset">
-              <option value="R U R' U'">R U R' U'</option>
-              <option value="R U">R U</option>
-              <option value="R">R</option>
-              <option value="R2 U2">R2 U2</option>
-              <option value="F R U R' U' F'">F R U R' U' F'</option>
-              <option value="R U2 D' B D'">R U2 D' B D'</option>
+              <option value="R U R' U'" data-only="2 3 4 5">R U R' U'</option>
+              <option value="R U" data-only="2 3 4 5">R U</option>
+              <option value="R" data-only="2 3 4 5">R</option>
+              <option value="R2 U2" data-only="2 3 4 5">R2 U2</option>
+              <option value="F R U R' U' F'" data-only="2 3 4 5">F R U R' U' F'</option>
+              <option value="R U2 D' B D'" data-only="2 3 4 5">R U2 D' B D'</option>
+              <option value="r U" data-only="4 5">r U</option>
+              <option value="R' L R L'" data-only="pyra">R' L R L'</option>
+              <option value="R U" data-only="pyra">R U</option>
+              <option value="R U' R' U" data-only="pyra">R U' R' U</option>
+              <option value="U L R B" data-only="pyra">U L R B</option>
               <option value="" data-i18n="Your own…">Your own…</option>
             </select>
           </div>
@@ -189,6 +200,25 @@
         <li><div class="count-text" data-i18n="rub.count.s2">Each corner can be <strong>turned</strong> 3 ways. But when 7 corners are turned, the last one has no choice left (hidden rule 1).</div><div class="count-math" id="cm2-1"></div></li>
         <li><div class="count-text" data-i18n="rub.count2.s3">A 2×2 has no centres to say which way is up. Turning the whole cube in your hands is not a new position, and there are <strong>24</strong> ways to hold it. So divide by 24.</div><div class="count-math" id="cm2-2"></div></li>
       </ol>
+      <ol class="count-steps" id="count-steps-4" data-only="4">
+        <li><div class="count-text" data-i18n="rub.count.s1">Put the 8 <strong>corners</strong> in the 8 corner spots. The first has 8 choices, the next 7, then 6…</div><div class="count-math" id="cm4-0"></div></li>
+        <li><div class="count-text" data-i18n="rub.count.s2">Each corner can be <strong>turned</strong> 3 ways. But when 7 corners are turned, the last one has no choice left (hidden rule 1).</div><div class="count-math" id="cm4-1"></div></li>
+        <li><div class="count-text" data-i18n="rub.count4.s3">Put the 24 small <strong>edge pieces</strong> in their 24 spots. They can never flip, but any swap is allowed: 24 choices, then 23, then 22…</div><div class="count-math" id="cm4-2"></div></li>
+        <li><div class="count-text" data-i18n="rub.count4.s4">Put the 24 <strong>centre pieces</strong> in their spots. But the 4 pieces of each colour look the same, so swapping them changes nothing: for each colour, divide by 4 × 3 × 2 × 1 (that is 4!).</div><div class="count-math" id="cm4-3"></div></li>
+        <li><div class="count-text" data-i18n="rub.count2.s3">A 2×2 has no centres to say which way is up. Turning the whole cube in your hands is not a new position, and there are <strong>24</strong> ways to hold it. So divide by 24.</div><div class="count-math" id="cm4-4"></div></li>
+      </ol>
+      <ol class="count-steps" id="count-steps-5" data-only="5">
+        <li><div class="count-text" data-i18n="rub.count5.s1">Inside every 5×5 is a 3×3: its corners, middle edges and fixed centres follow exactly the 3×3's rules.</div><div class="count-math" id="cm5-0"></div></li>
+        <li><div class="count-text" data-i18n="rub.count4.s3">Put the 24 small <strong>edge pieces</strong> in their 24 spots. They can never flip, but any swap is allowed: 24 choices, then 23, then 22…</div><div class="count-math" id="cm5-1"></div></li>
+        <li><div class="count-text" data-i18n="rub.count5.s3">There are two kinds of moving <strong>centre pieces</strong>, 24 of each. The first kind: 24 spots, but the 4 pieces of each colour look the same.</div><div class="count-math" id="cm5-2"></div></li>
+        <li><div class="count-text" data-i18n="rub.count5.s4">And the same again for the second kind of centre piece.</div><div class="count-math" id="cm5-3"></div></li>
+      </ol>
+      <ol class="count-steps" id="count-steps-p" data-only="pyra">
+        <li><div class="count-text" data-i18n="rub.countP.s1">The 4 little <strong>tips</strong> each turn 3 ways on their own.</div><div class="count-math" id="cmp-0"></div></li>
+        <li><div class="count-text" data-i18n="rub.countP.s2">The 4 <strong>corner pieces</strong> under them also turn 3 ways each. They never leave their place.</div><div class="count-math" id="cmp-1"></div></li>
+        <li><div class="count-text" data-i18n="rub.countP.s3">Put the 6 <strong>edges</strong> in their 6 spots: 6 × 5 × 4 × 3 × 2 × 1. But two edges can never be swapped on their own (hidden rule 2): that leaves <strong>half</strong>.</div><div class="count-math" id="cmp-2"></div></li>
+        <li><div class="count-text" data-i18n="rub.countP.s4">Each edge can be <strong>flipped</strong> 2 ways. But the last one has no choice left (hidden rule 1).</div><div class="count-math" id="cmp-3"></div></li>
+      </ol>
       <div class="buttons">
         <button class="btn primary" id="count-next" data-i18n="Next step">Next step</button>
         <button class="btn" id="count-all" data-i18n="Show everything">Show everything</button>
@@ -197,6 +227,9 @@
         <div class="big-number" id="big-number"></div>
         <p class="big-words" data-only="2" data-i18n="rub.count2.words">That's about <strong>3.7 million</strong>. A lot, but a computer can try them all in a second!</p>
         <p class="big-words" data-only="3" data-i18n="rub.count.words">That's about <strong>43 quintillion</strong>: 43 billion billion!</p>
+        <p class="big-words" data-only="4" data-i18n="rub.count4.words">A number with <strong>46 digits</strong>: about 7 billion billion billion billion billion!</p>
+        <p class="big-words" data-only="5" data-i18n="rub.count5.words">A number with <strong>75 digits</strong>. There isn't even an everyday name for it!</p>
+        <p class="big-words" data-only="pyra" data-i18n="rub.countP.words">About <strong>75 million</strong>. Much less than a 2×2!</p>
         <ul class="compare" id="compare"></ul>
       </div>
     </section>
@@ -269,11 +302,68 @@
       </ol>
     </section>
 
+    <section class="panel wide-panel" id="method45" data-only="4 5">
+      <h2 data-i18n="Learn to solve the 4×4 and 5×5">Learn to solve the 4×4 and 5×5</h2>
+      <p data-i18n="rub.mBig.intro">Big cubes are solved by turning them into a 3×3: first the centres, then the edges, then the 3×3 method. Small letters turn the layer just inside a face: <code>r</code> is the layer next to <code>R</code>. Press <em>Try it</em> to see what a recipe does.</p>
+      <ol class="method-steps">
+        <li>
+          <h3 data-i18n="Hold it the right way">Hold it the right way</h3>
+          <p data-i18n="rub.mBig.1">A 5×5 has a fixed centre on each face, like a 3×3: hold it with yellow on top. A 4×4 has none, so hold it like a 2×2: the <strong>white, blue and red</strong> corner at the bottom back left, white facing down.</p>
+        </li>
+        <li>
+          <h3 data-i18n="Build the centres">Build the centres</h3>
+          <p data-i18n="rub.mBig.2">Make the middle of each face one colour. Inner layers carry centre pieces from one face to another: <code>r U r'</code> lifts pieces from the front centre to the top and brings the layer back.</p>
+          <button class="btn small" data-alg="r U r'" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Pair the edges">Pair the edges</h3>
+          <p data-i18n="rub.mBig.3">Bring the small edge pieces together so that each edge becomes one long piece. Line up two that belong together, slide them apart with an inner turn, swap in a finished edge, and slide back: <code>u R U R' u'</code>. The centres come back too.</p>
+          <button class="btn small" data-alg="u R U R' u'" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Solve it like a 3×3">Solve it like a 3×3</h3>
+          <p data-i18n="rub.mBig.4">Now only turn the outer layers, and the big cube behaves exactly like a 3×3. Use the 3×3 method: white cross, white corners, middle layer, then the yellow top.</p>
+        </li>
+        <li>
+          <h3 data-i18n="Parity">Parity</h3>
+          <p data-i18n="rub.mBig.5">On a 4×4, the last edges can end up in a way a 3×3 can never be: one edge flipped on its own, or two swapped. Cubers call this <strong>parity</strong>. The helper avoids it: when it sees it coming, it turns one inner layer and builds the centres again.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="panel wide-panel" id="methodP" data-only="pyra">
+      <h2 data-i18n="Learn to solve the Pyraminx">Learn to solve the Pyraminx</h2>
+      <p data-i18n="rub.mP.intro">The Pyraminx is a triangle pyramid with 4 faces. It has 4 tips, 4 corner pieces that only turn in place, and 6 edges. Press <em>Try it</em> to see what a recipe does.</p>
+      <ol class="method-steps">
+        <li>
+          <h3 data-i18n="Hold it the right way">Hold it the right way</h3>
+          <p data-i18n="rub.mP.1">Find the corner with <strong>no yellow</strong> and point it up. Then turn the Pyraminx until the bottom corner with <strong>no green</strong> is at the back. Now yellow belongs at the bottom and green in front.</p>
+        </li>
+        <li>
+          <h3 data-i18n="Turn the tips">Turn the tips</h3>
+          <p data-i18n="rub.mP.2">Turn each little tip until it matches the corner piece below it. Small letters turn only the tip: <code>u</code>, <code>l</code>, <code>r</code>, <code>b</code>.</p>
+          <button class="btn small" data-alg="u" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Turn the corners">Turn the corners</h3>
+          <p data-i18n="rub.mP.3">Turn each corner (with its tip) until its three colours match the faces: green in front, red on the left, blue on the right and yellow at the bottom.</p>
+          <button class="btn small" data-alg="U" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Put the edges in place">Put the edges in place</h3>
+          <p data-i18n="rub.mP.4">Now only the edges are left. <code>R' L R L'</code> moves three edges round and puts every corner back. Try it three times: everything comes back!</p>
+          <button class="btn small" data-alg="R' L R L'" data-i18n="Try it">Try it</button>
+        </li>
+      </ol>
+    </section>
+
     <section class="learn">
       <div class="panel">
         <h2 data-i18n="What's going on?">What's going on?</h2>
         <p data-i18n="rub.learn.p1">The cube is made of 26 small pieces. The 6 <strong>centres</strong> never move, so they tell you the colour of each face. There are 12 <strong>edges</strong> with 2 colours and 8 <strong>corners</strong> with 3 colours. A turn only moves pieces around: a corner stays a corner and an edge stays an edge.</p>
         <p data-only="2" data-i18n="rub.learn.p2x2">A <strong>2×2</strong> is like the big cube with only its 8 corners: no edges and no centres. With no centres, nothing tells you which colour goes where, so you pick one corner and build around it. And because there are no edges, you can swap two corners and still solve it!</p>
+        <p data-only="4 5" data-i18n="rub.learn.pBig">The <strong>4×4</strong> and <strong>5×5</strong> have more pieces: centres made of several pieces that can move, and edges made of 2 or 3 pieces. A 5×5 still has a fixed middle on each face; a 4×4 has none, so it is held by a corner like the 2×2.</p>
+        <p data-only="pyra" data-i18n="rub.learn.pPyra">The <strong>Pyraminx</strong> was invented in 1970 by Uwe Mèffert, a few years before the Rubik's cube. Its 4 corners are named <strong>U</strong> (up), <strong>L</strong> (left), <strong>R</strong> (right) and <strong>B</strong> (back). Each turn is a third of a turn, so three turns bring it back.</p>
         <p data-i18n="rub.learn.p2">Each face has a letter:</p>
         <ul>
           <li data-i18n="rub.learn.l1"><strong>U</strong> up, <strong>D</strong> down, <strong>F</strong> front, <strong>B</strong> back, <strong>L</strong> left, <strong>R</strong> right.</li>
@@ -313,6 +403,8 @@
   <script src="../../assets/js/site.js"></script>
   <script src="i18n.js"></script>
   <script src="cube.js"></script>
+  <script src="big.js"></script>
+  <script src="pyra.js"></script>
   <script src="rubik.js"></script>
   <script src="scan.js"></script>
 </body>

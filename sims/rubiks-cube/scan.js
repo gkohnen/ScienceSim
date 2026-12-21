@@ -1,7 +1,8 @@
-// Camera scanner for the Rubik's cube page. The player shows the six faces to the camera
-// one by one; we read 9 colours per face (4 on a 2×2), sort all the stickers into the six
-// colours (the same number each), calibrated on stickers we already know: the centres of a
-// 3×3, or the white-blue-red corner a 2×2 is held by. Then rubik.js gets the cube.
+// Camera scanner for the Rubik's cube page. The player shows the faces to the camera one by
+// one; we read N×N colours per face (9 triangles on a Pyraminx), sort all the stickers into
+// the colours (the same number each), calibrated on stickers we already know: the fixed
+// centres of a 3×3 or 5×5, or the white-blue-red corner a 2×2 or 4×4 is held by.
+// Then rubik.js gets the puzzle.
 // The video never leaves the device: nothing is recorded, saved or sent.
 (() => {
   'use strict';
@@ -39,24 +40,28 @@
     'Now tip it the other way: the bottom faces the camera. The white, blue and red corner is at the bottom left.',
   ];
   const grid = () => (window.RubikPage ? RubikPage.size() : 3);
+  const held = (N) => N === 2 || N === 4;               // held by a corner, not by centres
   // Cube position of a cell of a scan step (cells row by row from the picture's top left).
+  // A 2×2 uses the 3×3 model's corners; a 4×4 or 5×5 sits at −h … h.
   function cellPos(s, cell, N) {
-    const r = Math.floor(cell / N), c = cell % N;
-    const off = (k) => (N === 3 ? k - 1 : 2 * k - 1);
-    return [0, 1, 2].map((a) => s.n[a] + s.right[a] * off(c) - s.up[a] * off(r));
+    const r = Math.floor(cell / N), c = cell % N, h = (N - 1) / 2;
+    const off = (k) => (N === 3 ? k - 1 : N === 2 ? 2 * k - 1 : k - h);
+    const k = N > 3 ? h : 1;
+    return [0, 1, 2].map((a) => s.n[a] * k + s.right[a] * off(c) - s.up[a] * off(r));
   }
-  // Stickers whose colour we know before looking: 3×3 centres, the 2×2's anchor corner.
+  // Stickers whose colour we know before looking: fixed centres, or the anchor corner.
   function knownCells(N) {
-    const out = [];
+    const out = [], h = N === 2 ? 1 : (N - 1) / 2;
     STEPS.forEach((s, i) => {
       for (let cell = 0; cell < N * N; cell++) {
         const p = cellPos(s, cell, N);
-        const known = N === 3 ? cell === 4 : p.every((v, a) => v === Cube.ANCHOR[a]);
+        const known = held(N) ? p.every((v) => v === -h) : cell === (N * N - 1) / 2;
         if (known) out.push({ i, cell, color: s.color });
       }
     });
     return out;
   }
+  const checkCube = (st, N) => (N > 3 ? Big.check(st, N) : Cube.check(st, N));
 
   const SIZE = 360;          // the square crop of the camera picture we work on, in pixels
   const GUIDE = 0.62;        // guide square, as a share of the crop
@@ -90,7 +95,8 @@
       patchStd += Math.sqrt(Math.max(0, q / n - m0 * m0 - m1 * m1 - m2 * m2) / 3);
     }
     let lineLum = 0, ln = 0;
-    const lines = N === 3 ? [-1.47, -0.5, 0.5, 1.47] : [-0.98, 0, 0.98];
+    const lines = N === 3 ? [-1.47, -0.5, 0.5, 1.47] : N === 2 ? [-0.98, 0, 0.98]
+      : [-(N / 2 - 0.03), ...Array.from({ length: N - 1 }, (_, i) => i + 1 - N / 2), N / 2 - 0.03];
     const reach = N / 2 - 0.2;
     for (const k of lines) for (let t = -reach; t <= reach + 0.01; t += reach / 4) {
       for (const [u, v] of [[k, t], [t, k]]) {
@@ -266,10 +272,17 @@
   // faces[i][cell] = [r, g, b] for the 6 scan steps → colour index for every sticker.
   // Each colour gets exactly N×N stickers, matched to the known stickers seen in the same light.
   function classify(faces, N = grid()) {
-    const known = knownCells(N);
+    return sortColours(faces, {
+      colors: [0, 1, 2, 3, 4, 5], per: N * N, known: knownCells(N),
+      valid: (out) => checkCube(buildCube(out, N), N).length === 0,
+    });
+  }
+  // The same for any puzzle: colors to use, per = stickers of each, known = stickers we know,
+  // valid(colours) = is that a real puzzle.
+  function sortColours(faces, { colors, per, known, valid }) {
     const isKnown = (i, cell) => known.find((k) => k.i === i && k.cell === cell);
     const kw = known.find((k) => k.color === 1);                 // a white sticker balances the light
-    const w = faces[kw.i][kw.cell];
+    const w = kw ? faces[kw.i][kw.cell] : [235, 235, 235];
     const gain = w.map((c) => Math.max(0.4, Math.min(4, 235 / Math.max(1, c))));
     const bal = faces.map((f) => f.map((rgb) => rgb.map((c, k) => Math.min(255, c * gain[k]))));
     const L = bal.map((f) => f.map(lab));
@@ -279,19 +292,27 @@
     const seen = (k) => known.filter((x) => x.color === k).map((x) => L[x.i][x.cell]);
     // Starting guesses: the known stickers. For colours with none (2×2) we try a few
     // guesses: by hue, the usual sticker colours, and the stickers least like the others.
-    const unknown = [0, 1, 2, 3, 4, 5].filter((k) => !seen(k).length);
-    const base = [0, 1, 2, 3, 4, 5].map((k) => (seen(k).length ? mean(seen(k)) : null));
+    const unknown = colors.filter((k) => !seen(k).length);
+    const base = [0, 1, 2, 3, 4, 5].map((k) => (colors.includes(k) && seen(k).length ? mean(seen(k)) : null));
+    const pick = (k) => (k === 4 && !colors.includes(4) ? 5 : k === 1 && !colors.includes(1) ? 0 : k);
     const starts = [];
     if (!unknown.length) starts.push(base);
     else {
       starts.push(base.map((r, k) => {
         if (r) return r;
-        const guess = items.filter((it) => quickClass(bal[it.i][it.cell]) === k).map((it) => it.lab);
+        if (!colors.includes(k)) return null;
+        const guess = items.filter((it) => pick(quickClass(bal[it.i][it.cell])) === k).map((it) => it.lab);
         return guess.length ? mean(guess) : lab(hex(PALETTE[k]));
       }));
-      starts.push(base.map((r, k) => r || lab(hex(PALETTE[k]))));
+      starts.push(base.map((r, k) => r || (colors.includes(k) ? lab(hex(PALETTE[k])) : null)));
       const far = base.slice();
+      if (!far.some(Boolean)) {
+        // nothing known (Pyraminx): start from the most colourful sticker
+        const chroma = (q) => Math.hypot(q[1], q[2]);
+        far[unknown[0]] = items.reduce((b, it) => (chroma(it.lab) > chroma(b) ? it.lab : b), items[0].lab);
+      }
       for (const k of unknown) {
+        if (far[k]) continue;
         let best = null, bd = -1;
         for (const it of items) {
           const d = Math.min(...far.filter(Boolean).map((r) => dist(it.lab, r)));
@@ -305,34 +326,32 @@
       const order = hungarian(picks.map((q) => pal.map((r) => dist(q, r))));
       const far2 = base.slice();
       picks.forEach((q, x) => { far2[unknown[order[x]]] = q; });
-      starts.push(far2.map((r, k) => r || lab(hex(PALETTE[k]))));
+      starts.push(far2.map((r, k) => r || (colors.includes(k) ? lab(hex(PALETTE[k])) : null)));
     }
-    const slots = [0, 1, 2, 3, 4, 5].map((k) => N * N - seen(k).length);
     const owner = [];
-    slots.forEach((n, k) => { for (let s = 0; s < n; s++) owner.push(k); });
+    for (const k of colors) for (let s = 0; s < per - seen(k).length; s++) owner.push(k);
     const runs = starts.map((refs0) => {
       let refs = refs0, assign = null;
       for (let iter = 0; iter < 4; iter++) {
         const cost = items.map((it) => owner.map((k) => dist(it.lab, refs[k])));
         assign = hungarian(cost).map((j) => owner[j]);
-        refs = refs.map((_, k) => mean(items.filter((_, x) => assign[x] === k).map((it) => it.lab).concat(seen(k))));
+        refs = refs.map((r, k) => (colors.includes(k) ? mean(items.filter((_, x) => assign[x] === k).map((it) => it.lab).concat(seen(k))) : r));
       }
       const spread = items.reduce((sum, it, x) => sum + dist(it.lab, refs[assign[x]]), 0);
       const out = faces.map((f, i) => f.map((_, cell) => { const k = isKnown(i, cell); return k ? k.color : null; }));
       items.forEach((it, x) => { out[it.i][it.cell] = assign[x]; });
-      return { out, refs, spread, ok: Cube.check(buildCube(out, N), N).length === 0 };
+      return { out, refs, spread, ok: valid(out) };
     });
     // Prefer a real cube; then the tightest groups of colours.
     runs.sort((a, b) => (b.ok - a.ok) || (a.spread - b.spread));
     const { out, refs } = runs[0];
-    return repair(out, items.map((it) => ({ i: it.i, cell: it.cell, d: refs.map((r) => dist(it.lab, r)) })), N);
+    return repair(out, items.map((it) => ({ i: it.i, cell: it.cell, d: refs.map((r) => (r ? dist(it.lab, r) : 1e9)) })), valid);
   }
 
   // If the colours make an impossible cube, a few stickers were probably mixed up (in dim
   // light, red and orange or white and yellow can look alike). Try swapping the stickers we
   // were least sure about, cheapest first, and keep the first change that gives a real cube.
-  function repair(colours, stickers, N = 3) {
-    const valid = (cols) => Cube.check(buildCube(cols, N), N).length === 0;
+  function repair(colours, stickers, valid) {
     if (valid(colours)) return colours;
     const col = (s) => colours[s.i][s.cell];
     const margin = (s) => { const own = s.d[col(s)]; return Math.min(...s.d.filter((_, k) => k !== col(s))) - own; };
@@ -373,11 +392,161 @@
   // Colours per scan step → a cube for rubik.js.
   // (A 2×2 fills only the corners; the hidden centres keep the colours of the way it is held.)
   function buildCube(colours, N = grid()) {
-    const st = Cube.solved();
+    const M = N > 3 ? Big : Cube;
+    const st = N > 3 ? Big.solved(N) : Cube.solved();
     STEPS.forEach((s, i) => {
-      for (let cell = 0; cell < N * N; cell++) Cube.stickerAt(Cube.at(st, cellPos(s, cell, N)), s.n).c = colours[i][cell];
+      for (let cell = 0; cell < N * N; cell++) M.stickerAt(M.at(st, cellPos(s, cell, N)), s.n).c = colours[i][cell];
     });
     return st;
+  }
+
+  // ---------- Pyraminx ----------
+  // Four triangle faces of 9 stickers. Held with the corner that has no yellow pointing up and
+  // the corner with no green at the back: front, right side, left side, then the bottom.
+
+  const PTEXT = [
+    'Find the corner with <strong>no yellow</strong> and point it up. Turn the Pyraminx until the bottom corner with <strong>no green</strong> is at the back. Show the front face to the camera.',
+    'Turn the whole Pyraminx a third of a turn to the left: the next face looks at the camera. The same corner stays on top.',
+    'Another third of a turn to the left: the last side face looks at the camera.',
+    'Turn back to the start, then tip the top away from you: the bottom faces the camera.',
+  ];
+  const PGUIDE = 0.8;          // guide triangle side, as a share of the crop
+  const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const vdot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const vcross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // For each step: the face, its corners as they appear in the picture (top, bottom left,
+  // bottom right; or top left, top right, bottom when the triangle points down), and each
+  // sticker's place as shares of those three corners.
+  const PSTEPS = ['F', 'R', 'L', 'D'].map((f) => {
+    const V = Pyra.VERT, spots = [];
+    Pyra.spots.forEach((s, i) => { if (s.face === f) spots.push(i); });
+    const n = Pyra.spots[spots[0]].n, down = f === 'D';
+    const up = down ? [0, 0, 1] : [0, 1, 0], right = vcross(up, n);
+    let vs = Pyra.CORNERS.filter((x) => x !== Pyra.FACES[f].opp);
+    if (!down) vs = ['U', ...vs.filter((x) => x !== 'U').sort((a, b) => vdot(V[a], right) - vdot(V[b], right))];
+    else { vs.sort((a, b) => vdot(V[b], up) - vdot(V[a], up)); vs = [...vs.slice(0, 2).sort((a, b) => vdot(V[a], right) - vdot(V[b], right)), vs[2]]; }
+    const [A, B, C] = vs.map((x) => V[x]), e1 = vsub(B, A), e2 = vsub(C, A);
+    const a11 = vdot(e1, e1), a12 = vdot(e1, e2), a22 = vdot(e2, e2), det = a11 * a22 - a12 * a12;
+    const bary = spots.map((i) => {
+      const q = vsub(Pyra.spots[i].c, A), b1 = vdot(q, e1), b2 = vdot(q, e2);
+      const u = (a22 * b1 - a12 * b2) / det, v = (a11 * b2 - a12 * b1) / det;
+      return [1 - u - v, u, v];
+    });
+    return { face: f, verts: vs, down, spots, bary };
+  });
+  // The picture corners of a pose.
+  function triCorners(p, down) {
+    const R = p.side / Math.sqrt(3), co = Math.cos(p.ang), si = Math.sin(p.ang);
+    const loc = down ? [[-p.side / 2, -R / 2], [p.side / 2, -R / 2], [0, R]] : [[0, -R], [-p.side / 2, R / 2], [p.side / 2, R / 2]];
+    return loc.map(([x, y]) => [p.cx + co * x - si * y, p.cy + si * x + co * y]);
+  }
+  const atBary = (P, [a, b, c]) => [a * P[0][0] + b * P[1][0] + c * P[2][0], a * P[0][1] + b * P[1][1] + c * P[2][1]];
+  // Lines of dark plastic: between the stickers and along the border.
+  const TRI_LINES = (() => {
+    const pts = [];
+    for (const k of [0.015, 1 / 3, 2 / 3]) for (let i = 0; i < 3; i++) for (let s = 0.08; s < 0.95; s += 0.12) {
+      const b = [0, 0, 0];
+      b[i] = k; b[(i + 1) % 3] = (1 - k) * s; b[(i + 2) % 3] = (1 - k) * (1 - s);
+      pts.push(b);
+    }
+    return pts;
+  })();
+
+  function triScore(d, size, p, step) {
+    const P = triCorners(p, step.down), r = p.side * 0.05;
+    const px = (x, y) => { x = Math.round(x); y = Math.round(y); return x < 0 || y < 0 || x >= size || y >= size ? -1 : (y * size + x) * 4; };
+    let patchLum = 0, patchStd = 0;
+    for (const b of step.bary) {
+      const [cx, cy] = atBary(P, b);
+      let s0 = 0, s1 = 0, s2 = 0, q = 0, n = 0;
+      for (let a = -1.5; a <= 1.5; a++) for (let c = -1.5; c <= 1.5; c++) {
+        const i = px(cx + a * r / 1.5, cy + c * r / 1.5);
+        if (i < 0) return Infinity;
+        s0 += d[i]; s1 += d[i + 1]; s2 += d[i + 2];
+        q += d[i] * d[i] + d[i + 1] * d[i + 1] + d[i + 2] * d[i + 2];
+        n++;
+      }
+      const m0 = s0 / n, m1 = s1 / n, m2 = s2 / n;
+      patchLum += (m0 + m1 + m2) / 3;
+      patchStd += Math.sqrt(Math.max(0, q / n - m0 * m0 - m1 * m1 - m2 * m2) / 3);
+    }
+    let lineLum = 0;
+    for (const b of TRI_LINES) {
+      const [x, y] = atBary(P, b), i = px(x, y);
+      if (i < 0) return Infinity;
+      lineLum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+    }
+    return (lineLum / TRI_LINES.length + 0.8 * patchStd / 9) / (patchLum / 9 + 10);
+  }
+
+  // The guide triangle, with its box in the middle of the picture.
+  const triGuide = (size = SIZE, down = false) => ({ cx: size / 2, cy: size / 2 + (down ? -1 : 1) * size * PGUIDE / Math.sqrt(3) / 4, side: size * PGUIDE, ang: 0 });
+  function locateTri(d, size, step) {
+    const soft = blur(d, size, Math.round(size / 90));
+    const g0 = triGuide(size, step.down);
+    const inside = (p) => Math.abs(p.cx - g0.cx) <= REACH * size && Math.abs(p.cy - g0.cy) <= REACH * size &&
+      p.side >= size * 0.55 && p.side <= size * 0.98 && Math.abs(p.ang) <= 0.5;
+    const cands = [];
+    for (let a = -28; a <= 28; a += 4) for (let f = 0.56; f <= 0.98; f += 0.06)
+      for (let dx = -REACH; dx <= REACH + 1e-9; dx += REACH / 3) for (let dy = -REACH; dy <= REACH + 1e-9; dy += REACH / 3) {
+        const p = { cx: g0.cx + size * dx, cy: g0.cy + size * dy, side: size * f, ang: a * Math.PI / 180 };
+        p.score = triScore(soft, size, p, step);
+        if (p.score < Infinity) cands.push(p);
+      }
+    cands.sort((a, b) => a.score - b.score);
+    const climb = (img, start, first) => {
+      let p = { ...start, score: triScore(img, size, start, step) };
+      const st = { cx: size * first, cy: size * first, side: size * first, ang: first * 100 * Math.PI / 180 };
+      for (let iter = 0; iter < 80; iter++) {
+        let moved = false;
+        for (const k of ['cx', 'cy', 'side', 'ang']) for (const sg of [-1, 1]) {
+          const q = { ...p, [k]: p[k] + sg * st[k] };
+          if (!inside(q)) continue;
+          q.score = triScore(img, size, q, step);
+          if (q.score < p.score) { p = q; moved = true; }
+        }
+        if (!moved) { for (const k in st) st[k] /= 2; if (st.cx < 0.5) break; }
+      }
+      return p;
+    };
+    let best = { ...g0 };
+    best.score = triScore(d, size, best, step);
+    for (const s0 of [g0, ...cands.slice(0, 12)]) {
+      const p = climb(d, climb(soft, s0, 0.03), 0.01);
+      if (p.score < best.score) best = p;
+    }
+    return best;
+  }
+
+  // The 9 colours of a face, in the order of PSTEPS[k].spots.
+  function sampleTri(data, size, pose, step) {
+    const P = triCorners(pose, step.down), r = Math.max(2, Math.round(pose.side * 0.045));
+    return step.bary.map((b) => {
+      const [cx, cy] = atBary(P, b), px = [];
+      for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) {
+        if (u * u + v * v > r * r) continue;
+        const x = Math.round(cx + u), y = Math.round(cy + v);
+        if (x < 0 || y < 0 || x >= size || y >= size) continue;
+        const i = (y * size + x) * 4;
+        px.push([data[i], data[i + 1], data[i + 2]]);
+      }
+      if (!px.length) return [128, 128, 128];
+      px.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+      const keep = px.slice(Math.floor(px.length * SAMPLE.lo), Math.max(1, Math.ceil(px.length * SAMPLE.hi)));
+      const med = (k) => { const v = keep.map((q) => q[k]).sort((a, b) => a - b); return v[v.length >> 1]; };
+      return [med(0), med(1), med(2)];
+    });
+  }
+  const quickPyra = (rgb) => { const c = quickClass(rgb); return c === 4 ? 5 : c === 1 ? 0 : c; };
+  function buildPyra(colours) {
+    const st = Pyra.solved();
+    PSTEPS.forEach((s, k) => s.spots.forEach((i, j) => { st[i] = colours[k][j]; }));
+    return st;
+  }
+  // Held another way round? Then turn it (the whole puzzle) before checking.
+  const pyraOK = (st) => Pyra.check(Pyra.normalize(st)).length === 0;
+  function classifyPyra(faces) {
+    return sortColours(faces, { colors: Pyra.COLORS, per: 9, known: [], valid: (out) => pyraOK(buildPyra(out)) });
   }
 
   // ---------- Camera and screen ----------
@@ -400,6 +569,8 @@
     scan.on = true;
     scan.step = 0; scan.faces = []; scan.confirm = false; scan.preview = null; scan.pose = null;
     scan.N = grid();
+    scan.pyra = scan.N === 'pyra';
+    scan.total = scan.pyra ? 4 : 6;
     $('scan-box').hidden = false;
     document.querySelector('.stage .canvas-wrap').hidden = true;
     $('scan-msg').textContent = '';
@@ -468,8 +639,14 @@
     if (!scan.on) return;
     const data = grabFrame();
     if (data && now - scan.lastSample > 200) {
-      scan.pose = locate(data, SIZE, scan.N);
-      scan.preview = sampleFace(data, SIZE, scan.pose, SAMPLE, scan.N).map(quickClass);
+      if (scan.pyra) {
+        const step = PSTEPS[Math.min(scan.step, 3)];
+        scan.pose = locateTri(data, SIZE, step);
+        scan.preview = sampleTri(data, SIZE, scan.pose, step).map(quickPyra);
+      } else {
+        scan.pose = locate(data, SIZE, scan.N);
+        scan.preview = sampleFace(data, SIZE, scan.pose, SAMPLE, scan.N).map(quickClass);
+      }
       scan.lastSample = now;
     }
     drawView();
@@ -491,21 +668,49 @@
     vctx.save();
     if (scan.mirror) { vctx.translate(s, 0); vctx.scale(-1, 1); }
     if (video.videoWidth) vctx.drawImage(work, 0, 0, s, s);
-    // Darken outside the guide square.
+    // Darken outside the guide square (triangle for a Pyraminx).
     const g = s * GUIDE, x0 = (s - g) / 2;
+    const pstep = scan.pyra ? PSTEPS[Math.min(scan.step, 3)] : null;
+    const guideTri = pstep ? triCorners(triGuide(s, pstep.down), pstep.down) : null;
+    const guidePath = () => {
+      if (!guideTri) { vctx.rect(x0, x0, g, g); return; }
+      vctx.moveTo(...guideTri[0]); vctx.lineTo(...guideTri[1]); vctx.lineTo(...guideTri[2]); vctx.closePath();
+    };
     vctx.fillStyle = 'rgba(0,0,0,0.4)';
     vctx.beginPath();
     vctx.rect(0, 0, s, s);
-    vctx.rect(x0, x0, g, g);
+    guidePath();
     vctx.fill('evenodd');
     vctx.strokeStyle = 'rgba(255,255,255,0.55)';
     vctx.lineWidth = 2;
     vctx.setLineDash([8, 6]);
-    vctx.strokeRect(x0, x0, g, g);
+    vctx.beginPath(); guidePath(); vctx.stroke();
     vctx.setLineDash([]);
     // The face we found, with what we think each sticker is.
     const p = scan.pose, N = scan.N;
-    if (p && scan.preview && scan.preview.length === N * N) {
+    if (pstep && p && scan.preview && scan.preview.length === 9) {
+      const P = triCorners({ ...p, cx: p.cx * k, cy: p.cy * k, side: p.side * k }, pstep.down);
+      vctx.strokeStyle = '#3ddc84';
+      vctx.lineWidth = 3;
+      vctx.beginPath(); vctx.moveTo(...P[0]); vctx.lineTo(...P[1]); vctx.lineTo(...P[2]); vctx.closePath(); vctx.stroke();
+      vctx.lineWidth = 1.5;
+      for (const f of [1 / 3, 2 / 3]) for (let i = 0; i < 3; i++) {
+        const a = [0, 0, 0], b = [0, 0, 0];
+        a[i] = f; a[(i + 1) % 3] = 1 - f; b[i] = f; b[(i + 2) % 3] = 1 - f;
+        vctx.beginPath(); vctx.moveTo(...atBary(P, a)); vctx.lineTo(...atBary(P, b)); vctx.stroke();
+      }
+      pstep.bary.forEach((b, q) => {
+        const [x, y] = atBary(P, b);
+        vctx.beginPath();
+        vctx.arc(x, y, p.side * k * 0.035, 0, Math.PI * 2);
+        vctx.fillStyle = PALETTE[scan.preview[q]];
+        vctx.fill();
+        vctx.lineWidth = 2;
+        vctx.strokeStyle = '#000';
+        vctx.stroke();
+      });
+    }
+    if (!pstep && p && scan.preview && scan.preview.length === N * N) {
       vctx.save();
       vctx.translate(p.cx * k, p.cy * k);
       vctx.rotate(p.ang);
@@ -534,20 +739,39 @@
     vctx.font = '600 14px system-ui, sans-serif';
     vctx.textAlign = 'center';
     vctx.fillStyle = '#fff';
-    vctx.fillText(t('Fit the face inside the square'), s / 2, Math.max(16, x0 - 10));
+    vctx.fillText(pstep ? t('Fit the face inside the triangle') : t('Fit the face inside the square'), s / 2, pstep ? Math.max(16, Math.min(...guideTri.map((q) => q[1])) - 10) : Math.max(16, x0 - 10));
   }
 
   function render() {
-    const i = Math.min(scan.step, 5);
-    $('scan-title').textContent = t('Face {n} of 6', { n: i + 1 });
     const N = scan.N;
-    $('scan-instr').innerHTML = t(N === 2 ? TEXT2[i] : STEPS[i].text);
     $('scan-back').disabled = scan.step === 0;
     const thumbs = $('scan-faces');
     thumbs.innerHTML = '';
+    if (scan.pyra) {
+      const i = Math.min(scan.step, 3);
+      $('scan-title').textContent = t('Face {n} of 4', { n: i + 1 });
+      $('scan-instr').innerHTML = t(PTEXT[i]);
+      PSTEPS.forEach((st, k) => {
+        const cols = scan.faces[k] ? scan.faces[k].map(quickPyra) : null;
+        const P = triCorners({ cx: 18, cy: st.down ? 14 : 20, side: 34, ang: 0 }, st.down);
+        const tri = (b) => atBary(P, b).map((v) => v.toFixed(1)).join(',');
+        // each sticker drawn as a dot at its place
+        const dots = st.bary.map((b, q) => `<circle cx="${atBary(P, b)[0].toFixed(1)}" cy="${atBary(P, b)[1].toFixed(1)}" r="3.4" fill="${cols ? PALETTE[cols[q]] : 'transparent'}" stroke="rgba(255,255,255,0.25)"/>`).join('');
+        const d = document.createElement('div');
+        d.className = 'scan-thumb tri' + (k === scan.step ? ' now' : '');
+        d.innerHTML = `<svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><polygon points="${tri([1, 0, 0])} ${tri([0, 1, 0])} ${tri([0, 0, 1])}" fill="none" stroke="rgba(255,255,255,0.3)"/>${dots}</svg>`;
+        thumbs.appendChild(d);
+      });
+      return;
+    }
+    const i = Math.min(scan.step, 5);
+    $('scan-title').textContent = t('Face {n} of 6', { n: i + 1 });
+    $('scan-instr').innerHTML = t(held(N) ? TEXT2[i] : STEPS[i].text);
     STEPS.forEach((s, k) => {
       const d = document.createElement('div');
-      d.className = 'scan-thumb' + (k === scan.step ? ' now' : '') + (N === 2 ? ' two' : '');
+      d.className = 'scan-thumb' + (k === scan.step ? ' now' : '');
+      d.style.gridTemplateColumns = `repeat(${N}, ${Math.round(30 / N)}px)`;
+      d.style.setProperty('--cell', Math.round(30 / N) + 'px');
       const cols = scan.faces[k] ? scan.faces[k].map(quickClass) : null;
       const known = knownCells(N).filter((x) => x.i === k);
       for (let c = 0; c < N * N; c++) {
@@ -556,16 +780,27 @@
         b.style.background = cols ? PALETTE[cols[c]] : (kc ? PALETTE[kc.color] : 'transparent');
         d.appendChild(b);
       }
-      if (N === 3) d.title = t(COLOR_WORDS[s.color]);
+      if (!held(N)) d.title = t(COLOR_WORDS[s.color]);
       thumbs.appendChild(d);
     });
   }
 
   function grab() {
-    if (!scan.on || scan.step >= 6) return;
+    if (!scan.on || scan.step >= scan.total) return;
     const data = grabFrame();
     if (!data) { $('scan-msg').textContent = t('Waiting for the camera…'); return; }
     const N = scan.N;
+    if (scan.pyra) {
+      const step = PSTEPS[scan.step];
+      scan.faces[scan.step] = sampleTri(data, SIZE, locateTri(data, SIZE, step), step);
+      scan.step++;
+      $('scan-msg').textContent = '';
+      if (scan.step < 4) { render(); return; }
+      const st = buildPyra(classifyPyra(scan.faces));
+      stop();
+      window.RubikPage.useScan(st);
+      return;
+    }
     const samples = sampleFace(data, SIZE, locate(data, SIZE, N), SAMPLE, N);
     // Check the sticker we already know (centre, or the 2×2's held corner), if this face has one.
     // Lamps can make white or yellow look orange, so only warn about clear mix-ups.
@@ -576,7 +811,7 @@
     if (clash && !scan.confirm) {
       scan.confirm = true;
       const vars = { seen: '<strong>' + t(COLOR_WORDS[seen]) + '</strong>', want: '<strong>' + t(COLOR_WORDS[want]) + '</strong>' };
-      $('scan-msg').innerHTML = N === 2
+      $('scan-msg').innerHTML = held(N)
         ? t('The white, blue and red corner should show {want} here, but it looks {seen}. Check how you hold the cube, or press "Got it" again if it is right.', vars)
         : t('The middle sticker looks {seen}, but it should be {want}. Show the {want} face, or press "Got it" again if it is right.', vars);
       return;
@@ -618,6 +853,7 @@
   // For tests: sampleFace/classify/buildCube, and a drawn canvas instead of a real camera.
   window.RubikScan = {
     STEPS, TEXT2, SIZE, GUIDE, SAMPLE, knownCells, cellPos, locate, poseScore, guidePose, sampleFace, quickClass, classify, buildCube,
+    PSTEPS, PTEXT, triCorners, atBary, triGuide, locateTri, sampleTri, classifyPyra, buildPyra, quickPyra,
     useTestCanvas(c) { scan.testCanvas = c; },
     state: scan,
   };

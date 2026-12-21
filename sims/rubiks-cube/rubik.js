@@ -1,6 +1,6 @@
-// The Rubik's cube page: drawing and turning the cube, the solving helper, painting a
-// real cube, the hidden rules, the repeat experiment and the counting section.
-// The cube itself (moves, rules, solver) lives in cube.js.
+// The Rubik's cube page: drawing and turning the puzzle, the solving helper, painting a
+// real one, the hidden rules, the repeat experiment and the counting section.
+// Five puzzles: the 2×2, 3×3 (cube.js), 4×4 and 5×5 (big.js), and the Pyraminx (pyra.js).
 (() => {
   'use strict';
 
@@ -12,6 +12,7 @@
   const PALETTE = ['#ffd500', '#ffffff', '#009b48', '#0046ad', '#ff5800', '#c41e3a', '#8a8f98'];
   const COLOR_WORDS = ['yellow', 'white', 'green', 'blue', 'orange', 'red', 'grey'];
   const FACE_WORDS = { U: 'Up', D: 'Down', F: 'Front', B: 'Back', L: 'Left', R: 'Right' };
+  const CORNER_WORDS = { U: 'Top', L: 'Left', R: 'Right', B: 'Back' };
   const STAGES = ['White cross', 'White corners', 'Middle layer', 'Yellow cross', 'Yellow edges',
     'Yellow corners in place', 'Turn the yellow corners'];
   const STAGE_TIPS = [
@@ -23,15 +24,27 @@
     'Move the yellow corners to their right spots. They may still be twisted.',
     'Twist each yellow corner until yellow is on top. The bottom comes back at the end!',
   ];
+  const BIG_STAGES = ['Build the centres', 'Pair the edges'];
+  const BIG_TIPS = [
+    'Make the middle of each face one colour. A small letter turns the layer just inside that face.',
+    'Bring the edge pieces together so that each edge is one piece of colour. The centres stay in place.',
+  ];
+  const PYRA_STAGES = ['Turn the tips', 'Turn the corners', 'Put the edges in place'];
+  const PYRA_TIPS = [
+    'Turn each little tip until its colours match the corner piece just below it.',
+    'Turn each corner (with its tip) until its colours match the faces: green in front, yellow at the bottom.',
+    'Move the edges into place. The corners turn away and come back.',
+  ];
   const DEG = Math.PI / 180;
   const FRONT_YAW = { F: -35, R: -125, B: 145, L: 55 };
   const PITCH = 28;
-  const DIST = 11;                       // camera distance, in piece widths
+  const DIST = 11;                       // camera distance, in piece widths (3×3)
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const SIZES = [2, 3, 4, 5, 'pyra'];
 
   const S = {
     cube: Cube.solved(),
-    base: Cube.solved(),       // the starting cube ("put it back together" replays from here)
+    base: Cube.solved(),       // the starting position ("put it back together" replays from here)
     history: [],               // { type: 'move', m } or { type: 'tamper', kind }
     queue: [],                 // moves waiting to be animated
     anim: null,
@@ -43,13 +56,37 @@
     paintBackup: null,
     help: null,
     repeat: null,
-    size: 3,                   // 3 for a 3×3, 2 for a 2×2 (corners only, centres hidden)
+    size: 3,                   // 2, 3, 4, 5 (cubes) or 'pyra'
     dirty: true,
   };
   const two = () => S.size === 2;
+  const isPyra = () => S.size === 'pyra';
+  const isBig = () => S.size === 4 || S.size === 5;
+  const N = () => (isPyra() ? 3 : S.size);
   // A 2×2 is drawn from the 3×3 model's corners, pulled in to touch each other.
   const shown = (c) => !two() || c.s.length === 3;
   const posOf = (c) => (two() ? vmul(c.p, 0.5) : c.p);
+  // The centres that never move (3×3, 5×5) can't be painted.
+  const fixedCentre = (c) => c.s.length === 1 && c.p.filter((v) => v === 0).length === 2;
+
+  // Everything that depends on the puzzle.
+  const P = {
+    solved: () => (isPyra() ? Pyra.solved() : isBig() ? Big.solved(S.size) : Cube.solved()),
+    clone: (st) => (isPyra() ? st.slice() : Cube.clone(st)),
+    apply: (st, moves) => (isPyra() ? Pyra.apply(st, moves) : isBig() ? Big.apply(st, moves, S.size) : Cube.apply(st, moves)),
+    invert: (m) => (isPyra() ? Pyra.invertMove(m) : isBig() ? Big.invertMove(m) : Cube.invertMove(m)),
+    toAbs: (front, m) => (isPyra() ? m : isBig() ? Big.toAbs(front, m) : Cube.toAbs(front, m)),
+    parseMove: (m) => (isBig() ? Big.parseMove(m) : Cube.parseMove(m)),
+    moveAxis: (m) => (isBig() ? Big.moveAxis(m, S.size) : Cube.moveAxis(m)),
+    scramble: () => (isPyra() ? Pyra.scramble(11) : isBig() ? Big.scramble(S.size === 4 ? 40 : 60, S.size)
+      : two() ? Cube.scramble(15, 2) : Cube.scramble(25)),
+    isSolved: (st) => (isPyra() ? Pyra.isSolved(st) : isBig() ? Big.isSolved(st) : Cube.isSolved(st, S.size)),
+    check: (st) => (isPyra() ? Pyra.check(st) : isBig() ? Big.check(st, S.size) : Cube.check(st, S.size)),
+    solve: (st) => (isPyra() ? Pyra.solve(st) : isBig() ? Big.solve(st, S.size) : Cube.solve(st, S.size)),
+    order: (seq) => (isPyra() ? Pyra.order(seq) : isBig() ? Big.order(seq, S.size) : Cube.order(seq, S.size)),
+    parseSeq: (str) => (isPyra() ? Pyra.parseSeq(str) : isBig() ? Big.parseSeq(str) : Cube.parseSeq(str)),
+    center: (st, f) => (isBig() ? Big.centerColor(st, f, S.size) : Cube.centerColor(st, f)),
+  };
 
   // ---------- Small vector helpers ----------
 
@@ -91,6 +128,12 @@
   }
   new ResizeObserver(resize).observe(canvas);
 
+  // The helper's next move, if it is waiting for one.
+  function nextHelpMove() {
+    const H = S.help;
+    return H && !S.anim && !S.queue.length && H.pos < H.flat.length ? H.flat[H.pos].abs : null;
+  }
+
   function draw() {
     S.dirty = false;
     const w = canvas.width / dpr, h = canvas.height / dpr;
@@ -101,29 +144,43 @@
     bg.addColorStop(1, '#111624');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
+    ctx.lineJoin = 'round';
+    polys = [];
+    if (isPyra()) drawPyra(w, h); else drawCube(w, h);
 
-    const f = Math.min(w, h) * (two() ? 0.19 : 0.135);
+    // Caption
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.fillText(S.paint != null ? t('Click a sticker to paint it') : isPyra() ? t('Drag to look around the Pyraminx') : t('Drag to look around the cube'), 12, h - 12);
+  }
+
+  function drawCube(w, h) {
+    const n = N();
+    const f = Math.min(w, h) * (two() ? 0.19 : 0.405 / n);
+    const D = DIST * Math.max(3, n) / 3;
     const cx = w / 2, cy = h / 2 + h * 0.02;
     const view = (v) => rotF(rotF(v, 1, S.yaw), 0, S.pitch);
-    const proj = (v) => { const k = f * DIST / (DIST - v[2]); return [cx + v[0] * k, cy - v[1] * k]; };
+    const proj = (v) => { const k = f * D / (D - v[2]); return [cx + v[0] * k, cy - v[1] * k]; };
+    const facing = (c, nV) => dot(nV, [-c[0], -c[1], D - c[2]]) > 0;
     const light = [-0.35, 0.65, 0.68];
 
     const A = S.anim;
     const angle = A ? A.quarter * Math.PI / 2 * ease(Math.min(1, A.t)) : 0;
+    const next = nextHelpMove();
+    const hl = next ? P.moveAxis(next) : null;           // the layer the helper turns next
     const items = S.cube.filter(shown).map((c) => {
       const moving = A && c.p[A.axis] === A.layer;
       const tr = moving ? (v) => rotF(v, A.axis, angle) : (v) => v;
-      return { c, tr, at: posOf(c), z: view(tr(posOf(c)))[2] };
+      return { c, tr, at: posOf(c), z: view(tr(posOf(c)))[2], lit: hl && c.p[hl.axis] === hl.layer };
     });
     items.sort((a, b) => a.z - b.z);
 
-    polys = [];
-    ctx.lineJoin = 'round';
     for (const it of items) {
       for (const d of DIRS) {
         const nV = view(it.tr(d));
-        const fc = view(it.tr(vadd(it.at, vmul(d, 0.5))));
-        if (dot(nV, [-fc[0], -fc[1], DIST - fc[2]]) <= 0) continue;
+        if (!facing(view(it.tr(vadd(it.at, vmul(d, 0.5)))), nV)) continue;
         const u = d[0] ? [0, 1, 0] : [1, 0, 0];
         const v = cross(d, u);
         const quad = (hs, off) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) =>
@@ -136,7 +193,7 @@
         ctx.lineWidth = 1;
         ctx.stroke();
         const st = it.c.s.find((s) => veq(s.n, d));
-        if (!st) { polys.push({ pts: body, st: null }); continue; }
+        if (!st) { polys.push({ pts: body, set: null }); continue; }
         const k = 0.7 + 0.3 * Math.max(0, dot(nV, light));
         const sq = quad(0.4, 0.502);
         path(sq);
@@ -145,8 +202,9 @@
         ctx.lineWidth = f * 0.07;
         ctx.fill();
         ctx.stroke();
-        polys.push({ pts: body, st, cubie: it.c });
-        if (S.labels && it.c.s.length === 1) {
+        if (it.lit) { ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = Math.max(1.5, f * 0.05); path(quad(0.47, 0.503)); ctx.stroke(); }
+        polys.push({ pts: body, set: fixedCentre(it.c) ? 'fixed' : (c) => { st.c = c; } });
+        if (S.labels && fixedCentre(it.c)) {
           const [lx, ly] = proj(view(it.tr(vadd(it.at, vmul(d, 0.5)))));
           ctx.font = `700 ${Math.round(f * 0.42)}px system-ui, sans-serif`;
           ctx.textAlign = 'center';
@@ -157,17 +215,17 @@
       }
     }
 
-    // A 2×2 has no centres to carry the face letters: write them in the middle of each face.
-    if (two() && S.labels) {
-      ctx.font = `700 ${Math.round(f * 0.42)}px system-ui, sans-serif`;
+    // Even cubes have no middle sticker to carry the face letter: write it in a circle.
+    if (!(n % 2) && S.labels) {
+      ctx.font = `700 ${Math.round(Math.min(w, h) * 0.08)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const d of DIRS) {
-        const c = view(vmul(d, 1.01)), nV = view(d);
-        if (dot(nV, [-c[0], -c[1], DIST - c[2]]) <= 0) continue;
+        const c = view(vmul(d, n / 2 + 0.01)), nV = view(d);
+        if (!facing(c, nV)) continue;
         const [lx, ly] = proj(c);
         ctx.beginPath();
-        ctx.arc(lx, ly, f * 0.27, 0, Math.PI * 2);
+        ctx.arc(lx, ly, Math.min(w, h) * 0.051, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(12,14,19,0.78)';
         ctx.fill();
         ctx.fillStyle = '#fff';
@@ -175,16 +233,7 @@
       }
     }
 
-    // Arrow showing the helper's next move.
-    const H = S.help;
-    if (H && !S.anim && !S.queue.length && H.pos < H.flat.length) drawArrow(H.flat[H.pos].abs, f, view, proj);
-
-    // Caption
-    ctx.font = '13px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = 'rgba(255,255,255,0.65)';
-    ctx.fillText(S.paint != null ? t('Click a sticker to paint it') : t('Drag to look around the cube'), 12, h - 12);
+    if (next) drawArrowCube(next, f, n, view, proj, facing);
   }
 
   function path(pts) {
@@ -194,15 +243,8 @@
     ctx.closePath();
   }
 
-  function drawArrow(m, f, view, proj) {
-    const mv = Cube.parseMove(m);
-    const n = Cube.FACE_N[mv.face];
-    const c = vmul(n, two() ? 1.03 : 1.53), rad = two() ? 0.62 : 0.95;
-    const cV = view(c), nV = view(n);
-    if (dot(nV, [-cV[0], -cV[1], DIST - cV[2]]) <= 0) return;   // face turned away from us
-    const u = n[0] ? [0, 1, 0] : [1, 0, 0];
-    const v = cross(n, u);
-    const dir = mv.k === -1 ? 1 : -1;                 // clockwise = decreasing angle
+  // A curved arrow: centre c, in the plane of unit vectors u, v; dir −1 = clockwise.
+  function arrow(c, u, v, rad, dir, f, half, inner, view, proj) {
     const pts = [];
     for (let i = 0; i <= 40; i++) {
       const a = 2.2 + dir * i / 40 * Math.PI * 1.45;
@@ -225,13 +267,82 @@
       if (width > 6) { ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); }
     };
     drawIt('rgba(0,0,0,0.75)', f * 0.16);
-    drawIt('#ff7a1a', f * 0.09);
-    if (mv.k === 2) {
+    drawIt(inner ? '#3ec9ff' : '#ff7a1a', f * 0.09);
+    if (half) {
       const [lx, ly] = proj(view(c));
       ctx.font = `800 ${Math.round(f * 0.5)}px system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
       ctx.strokeText('×2', lx, ly); ctx.fillStyle = '#fff'; ctx.fillText('×2', lx, ly);
+    }
+  }
+
+  function drawArrowCube(m, f, n, view, proj, facing) {
+    const mv = P.parseMove(m);
+    const nrm = Cube.FACE_N[mv.up || mv.face];
+    const c = vmul(nrm, n / 2 + 0.03), rad = 0.31 * Math.max(n, 2) * (n > 3 ? 0.85 : 1);
+    if (!facing(view(c), view(nrm))) return;     // face turned away from us
+    const u = nrm[0] ? [0, 1, 0] : [1, 0, 0];
+    arrow(c, u, cross(nrm, u), rad, mv.k === -1 ? 1 : -1, Math.max(f, 22), mv.k === 2, !!mv.inner, view, proj);
+  }
+
+  // ---------- Drawing the Pyraminx ----------
+
+  function drawPyra(w, h) {
+    const f = Math.min(w, h) * 0.36;
+    const D = 6;
+    const cx = w / 2, cy = h / 2 + h * 0.06;
+    const view = (v) => rotF(rotF(v, 1, S.yaw), 0, S.pitch);
+    const proj = (v) => { const k = f * D / (D - v[2]); return [cx + v[0] * k, cy - v[1] * k]; };
+    const light = [-0.35, 0.65, 0.68];
+    const A = S.anim;
+    const turnInfo = A ? A.info : null;
+    const ang = A ? turnInfo.angle * ease(Math.min(1, A.t)) : 0;
+    const next = nextHelpMove();
+    const hl = next ? Pyra.moveInfo(next) : null;
+    const items = Pyra.spots.map((s, i) => {
+      const moving = A && turnInfo.moving(i);
+      const tr = moving ? (v) => Pyra.rotate(v, turnInfo.axis, ang) : (v) => v;
+      const c = view(tr(s.c)), nV = view(tr(s.n));
+      return { s, i, tr, c, nV, z: c[2] };
+    }).filter((it) => dot(it.nV, [-it.c[0], -it.c[1], D - it.c[2]]) > 0);
+    items.sort((a, b) => a.z - b.z);
+    for (const it of items) {
+      const shrink = (k) => it.s.tri.map((p) => proj(view(it.tr(vadd(it.s.c, vmul(vadd(p, vmul(it.s.c, -1)), k))))));
+      const body = shrink(1.0);
+      path(body);
+      ctx.fillStyle = '#0c0e13'; ctx.fill();
+      ctx.strokeStyle = '#05060a'; ctx.lineWidth = 1; ctx.stroke();
+      const k = 0.7 + 0.3 * Math.max(0, dot(it.nV, light));
+      path(shrink(0.78));
+      ctx.fillStyle = shade(PALETTE[S.cube[it.i]], k);
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = f * 0.02;
+      ctx.fill(); ctx.stroke();
+      if (hl && hl.moving(it.i)) { ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2; path(shrink(0.9)); ctx.stroke(); }
+      const i = it.i;
+      polys.push({ pts: body, set: (c) => { S.cube[i] = c; } });
+    }
+    // Corner letters
+    if (S.labels) {
+      ctx.font = `700 ${Math.round(f * 0.13)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const X of Pyra.CORNERS) {
+        const c = view(vmul(Pyra.VERT[X], 1.16));
+        if (c[2] < -0.35) continue;                  // hidden behind the puzzle
+        const [lx, ly] = proj(c);
+        ctx.beginPath(); ctx.arc(lx, ly, f * 0.085, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(12,14,19,0.8)'; ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(X, lx, ly + 1);
+      }
+    }
+    if (next) {
+      const mv = Pyra.parseMove(next), ax = Pyra.VERT[mv.up];
+      const c = vmul(ax, mv.tip ? 0.98 : 0.72);
+      const u0 = Math.abs(ax[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      const u = (() => { const x = cross(ax, u0); const l = Math.hypot(...x); return vmul(x, 1 / l); })();
+      const v = cross(ax, u);
+      arrow(c, u, v, mv.tip ? 0.2 : 0.42, mv.k === -1 ? 1 : -1, f * 0.22, false, mv.tip, view, proj);
     }
   }
 
@@ -275,13 +386,15 @@
   function startNext() {
     while (!S.anim && S.queue.length) {
       const job = S.queue.shift();
-      if (job.dur > 0) { S.anim = { job, t: 0, ...Cube.moveAxis(job.m) }; S.dirty = true; }
-      else finish(job);
+      if (job.dur > 0) {
+        S.anim = isPyra() ? { job, t: 0, info: Pyra.moveInfo(job.m) } : { job, t: 0, ...P.moveAxis(job.m) };
+        S.dirty = true;
+      } else finish(job);
     }
   }
 
   function finish(job) {
-    Cube.apply(S.cube, [job.m]);
+    P.apply(S.cube, [job.m]);
     if (job.record) S.history.push({ type: 'move', m: job.m });
     if (job.done) job.done();
     afterChange();
@@ -302,13 +415,14 @@
   function userMoves(relMoves, opts = {}) {
     if (S.paint != null) return;
     userTakesOver();
-    enqueue(relMoves.map((m) => Cube.toAbs(S.front, m)), opts);
+    enqueue(relMoves.map((m) => P.toAbs(S.front, m)), opts);
   }
 
   function setFront(front, resetPitch = true) {
-    S.front = front;
-    S.yawTarget = S.yaw + wrapAngle(FRONT_YAW[front] * DEG - S.yaw);
-    if (resetPitch) S.pitchTarget = PITCH * DEG;
+    S.front = isPyra() ? 'F' : front;
+    const yaw = isPyra() ? -42 : FRONT_YAW[S.front];
+    S.yawTarget = S.yaw + wrapAngle(yaw * DEG - S.yaw);
+    if (resetPitch) S.pitchTarget = (isPyra() ? 14 : PITCH) * DEG;
     updateFaceButtons();
     S.dirty = true;
   }
@@ -317,9 +431,9 @@
     if (S.paint != null) return;
     userTakesOver();
     S.queue = [];
-    const moves = two() ? Cube.scramble(15, 2) : Cube.scramble(25);
+    const moves = P.scramble();
     msg(t('Scramble:') + ' <code>' + moves.join(' ') + '</code>');
-    enqueue(moves, { dur: S.speed ? Math.min(S.speed, 0.08) : 0 });
+    enqueue(moves, { dur: S.speed ? Math.min(S.speed, isBig() ? 0.05 : 0.08) : 0 });
   }
 
   function undo() {
@@ -327,7 +441,7 @@
     userTakesOver();
     const last = S.history.pop();
     if (!last) return;
-    if (last.type === 'move') enqueue([Cube.invertMove(last.m)], { record: false });
+    if (last.type === 'move') enqueue([P.invert(last.m)], { record: false });
     else { tamperOp(last.kind, true); afterChange(); }
   }
 
@@ -335,7 +449,7 @@
     stopHelp(); stopRepeat();
     if (S.paint != null) endPaint(false);
     S.queue = []; S.anim = null;
-    S.cube = Cube.solved(); S.base = Cube.solved(); S.history = [];
+    S.cube = P.solved(); S.base = P.solved(); S.history = [];
     setFront('F');
     msg('');
     afterChange();
@@ -346,10 +460,20 @@
   // ---------- Taking it apart ----------
 
   function tamperOp(kind, undoing) {
-    if (kind === 'twist') { Cube.twistCorner(S.cube); if (undoing) Cube.twistCorner(S.cube); }
-    else if (kind === 'flip') Cube.flipEdge(S.cube);
-    else if (kind === 'swapC') Cube.swapCorners(S.cube);
-    else Cube.swapEdges(S.cube);
+    const st = S.cube;
+    if (isPyra()) { if (kind === 'flip') Pyra.flipEdge(st); else Pyra.swapEdges(st); return; }
+    if (isBig()) {
+      const n = S.size;
+      if (kind === 'twist') { Big.twistCorner(st, n); if (undoing) Big.twistCorner(st, n); }
+      else if (kind === 'flip') Big.flipEdge(st, n);
+      else if (kind === 'swapC') Big.swapCorners(st, n);
+      else Big.swapEdges(st, n);
+      return;
+    }
+    if (kind === 'twist') { Cube.twistCorner(st); if (undoing) Cube.twistCorner(st); }
+    else if (kind === 'flip') Cube.flipEdge(st);
+    else if (kind === 'swapC') Cube.swapCorners(st);
+    else Cube.swapEdges(st);
   }
 
   function tamper(kind) {
@@ -357,7 +481,14 @@
     userTakesOver();
     tamperOp(kind, false);
     S.history.push({ type: 'tamper', kind });
-    const what = { twist: t('You twisted the top front-right corner.'), flip: t('You flipped the top front edge.'), swap: t('You swapped the top front and top right edges.'), swapC: t('You swapped the two top front corners.') };
+    const what = {
+      twist: t('You twisted the top front-right corner.'),
+      flip: isPyra() ? t('You flipped an edge.') : S.size === 4 ? t('You flipped one small piece of the top front edge.')
+        : S.size === 5 ? t('You flipped the middle piece of the top front edge.') : t('You flipped the top front edge.'),
+      swap: isPyra() ? t('You swapped two edges.') : S.size === 4 ? t('You swapped two small edge pieces.')
+        : S.size === 5 ? t('You swapped the middle pieces of the top front and top right edges.') : t('You swapped the top front and top right edges.'),
+      swapC: t('You swapped the two top front corners.'),
+    };
     msg(what[kind]);
     afterChange();
   }
@@ -367,7 +498,7 @@
     if (!S.history.some((h) => h.type === 'tamper')) { msg(t('Nothing to fix: every piece was put back properly.')); return; }
     userTakesOver();
     S.history = S.history.filter((h) => h.type === 'move');
-    S.cube = Cube.apply(Cube.clone(S.base), S.history.map((h) => h.m));
+    S.cube = P.apply(P.clone(S.base), S.history.map((h) => h.m));
     msg(t('Fixed! The cube now has all its pieces the right way round, as if you had only turned it.'));
     afterChange();
   }
@@ -378,27 +509,39 @@
     if (S.paint != null) return;
     if (S.repeat) stopRepeat();
     if (busy()) return;
-    if (Cube.isSolved(S.cube, S.size)) { msg(t('It is already solved! Scramble it first, or paint your own cube.')); return; }
-    let turned = false;
-    if (two() && !Cube.check(S.cube, 2).length && !Cube.anchored(S.cube)) {
-      // Turn the whole 2×2 so the white-blue-red corner is at the bottom back left.
-      S.cube = Cube.normalize2(S.cube);
-      S.base = Cube.clone(S.cube); S.history = [];
-      afterChange();
-      turned = true;
-    }
-    const res = Cube.solve(S.cube, S.size);
-    if (res.problems) {
+    if (P.isSolved(S.cube)) { msg(t('It is already solved! Scramble it first, or paint your own cube.')); return; }
+    if (P.check(S.cube).length) {
       msg(t('This cube can never be solved by turning: a piece was put back wrong. Press "Put it back together properly" first.'));
       return;
     }
-    const flat = [];
-    res.steps.forEach((s, chunk) => s.moves.forEach((rel, i) => flat.push({ chunk, i, rel, abs: s.abs[i], front: s.front, stage: s.stage })));
-    S.help = { steps: res.steps, flat, pos: 0, playing: false, wait: 0, stopAt: null };
-    msg(turned ? t('First, turn the whole cube in your hands so that the white, blue and red corner is at the bottom back left, with white facing down. The screen cube did the same.') : '');
-    setFront(flat[0].front);
-    renderHelp();
-    S.dirty = true;
+    // Puzzles with nothing fixed to hold on to (2×2, 4×4, Pyraminx) are first turned whole,
+    // so they are held the way the helper expects.
+    let turned = null;
+    if (two() && !Cube.anchored(S.cube)) { S.cube = Cube.normalize2(S.cube); turned = 'corner'; }
+    else if (S.size === 4 && !Big.anchored(S.cube, 4)) { S.cube = Big.normalize(S.cube, 4); turned = 'corner'; }
+    else if (isPyra() && !Pyra.placed(S.cube)) { S.cube = Pyra.normalize(S.cube); turned = 'pyra'; }
+    if (turned) { S.base = P.clone(S.cube); S.history = []; afterChange(); }
+    const slow = isBig() || isPyra();
+    if (slow) msg(t('Thinking…'));
+    setTimeout(() => {
+      let res;
+      try { res = P.solve(S.cube); } catch (e) { msg(t('Sorry, the helper got stuck on this one.')); return; }
+      if (res.problems) {
+        msg(t('This cube can never be solved by turning: a piece was put back wrong. Press "Put it back together properly" first.'));
+        return;
+      }
+      const flat = [];
+      res.steps.forEach((s, chunk) => s.moves.forEach((rel, i) => flat.push({ chunk, i, rel, abs: s.abs[i], front: s.front, stage: s.stage })));
+      S.help = { steps: res.steps, flat, pos: 0, playing: false, wait: 0, stopAt: null };
+      msg(turned === 'corner'
+        ? t('First, turn the whole cube in your hands so that the white, blue and red corner is at the bottom back left, with white facing down. The screen cube did the same.')
+        : turned === 'pyra'
+          ? t('First, turn the whole Pyraminx in your hands: the corner with no yellow points up, and the corner with no green is at the back. The screen Pyraminx did the same.')
+          : '');
+      setFront(flat[0].front);
+      renderHelp();
+      S.dirty = true;
+    }, slow ? 30 : 0);
   }
 
   function stopHelp() {
@@ -429,7 +572,8 @@
     const n = S.help.flat.length;
     S.help = null;
     renderHelp();
-    msg(t('Solved in {n} moves with the beginner\'s method! Now try it on a real cube.', { n }));
+    msg(isPyra() ? t('Solved in {n} moves! Now try it on a real Pyraminx.', { n })
+      : t('Solved in {n} moves with the beginner\'s method! Now try it on a real cube.', { n }));
   }
 
   function helpTick(dt) {
@@ -448,28 +592,46 @@
     renderHelp();
   }
 
+  function cornerHold() {
+    // Where the white-blue-red corner (bottom, at the L and B sides) is, seen from this front.
+    const where = { BL: 'back left', LB: 'back left', BR: 'back right', RB: 'back right', FR: 'front right', RF: 'front right', FL: 'front left', LF: 'front left' }[relLetter('L') + relLetter('B')];
+    return `<span class="face-dot" style="background:${PALETTE[Cube.HOME_COLOR.D]}"></span>` +
+      '<span>' + t('Hold the cube so that the white, blue and red corner is at the bottom {where}.', { where: '<strong>' + t(where) + '</strong>' }) + '</span>';
+  }
+
   function renderHelp() {
     const H = S.help, box = $('help-box');
     box.hidden = !H;
     if (!H) return;
     const item = H.flat[Math.min(H.pos, H.flat.length - 1)];
     const step = H.steps[item.chunk];
-    const name = t(STAGES[step.stage - 1]);
-    $('help-stage').textContent = two()
-      ? t('Step {n} of 3: {name}', { n: { 2: 1, 6: 2, 7: 3 }[step.stage], name })
-      : t('Step {n} of 7: {name}', { n: step.stage, name });
-    const fc = Cube.centerColor(S.cube, step.front);
-    if (two()) {
-      // Where the white-blue-red corner (bottom, at the L and B sides) is, seen from this front.
-      const side = (abs) => relLetter(abs);
-      const where = { BL: 'back left', LB: 'back left', BR: 'back right', RB: 'back right', FR: 'front right', RF: 'front right', FL: 'front left', LF: 'front left' }[side('L') + side('B')];
-      $('help-hold').innerHTML = `<span class="face-dot" style="background:${PALETTE[Cube.HOME_COLOR.D]}"></span>` +
-        '<span>' + t('Hold the cube so that the white, blue and red corner is at the bottom {where}.', { where: '<strong>' + t(where) + '</strong>' }) + '</span>';
+    const st = step.stage;
+    let name, tip, title;
+    if (isPyra()) {
+      name = t(PYRA_STAGES[st - 1]); tip = t(PYRA_TIPS[st - 1]);
+      title = t('Step {n} of 3: {name}', { n: st, name });
+    } else if (isBig()) {
+      name = t(st <= 2 ? BIG_STAGES[st - 1] : STAGES[st - 3]); tip = t(st <= 2 ? BIG_TIPS[st - 1] : STAGE_TIPS[st - 3]);
+      title = t('Step {n} of 9: {name}', { n: st, name });
+    } else if (two()) {
+      name = t(STAGES[st - 1]); tip = t(STAGE_TIPS[st - 1]);
+      title = t('Step {n} of 3: {name}', { n: { 2: 1, 6: 2, 7: 3 }[st], name });
     } else {
+      name = t(STAGES[st - 1]); tip = t(STAGE_TIPS[st - 1]);
+      title = t('Step {n} of 7: {name}', { n: st, name });
+    }
+    $('help-stage').textContent = title;
+    if (isPyra()) {
+      $('help-hold').innerHTML = `<span class="face-dot" style="background:${PALETTE[2]}"></span>` +
+        '<span>' + t('Hold the Pyraminx with yellow at the bottom and green facing you.') + '</span>';
+    } else if (two() || (S.size === 4 && st === 1)) {
+      $('help-hold').innerHTML = cornerHold();
+    } else {
+      const fc = P.center(S.cube, step.front);
       $('help-hold').innerHTML = `<span class="face-dot" style="background:${PALETTE[fc]}"></span>` +
         '<span>' + t('Hold the cube with yellow on top and {color} in front.', { color: '<strong>' + colorWord(fc) + '</strong>' }) + '</span>';
     }
-    $('help-tip').textContent = t(STAGE_TIPS[step.stage - 1]);
+    $('help-tip').textContent = tip;
     $('help-moves').innerHTML = step.moves.map((m, i) => {
       const cls = i < item.i || (H.pos >= H.flat.length) ? 'done' : i === item.i ? 'now' : '';
       return `<span class="${cls}">${m}</span>`;
@@ -484,8 +646,8 @@
     if (S.paint != null) { endPaint(false); return; }
     stopHelp(); stopRepeat();
     if (busy()) return;
-    S.paintBackup = { cube: Cube.clone(S.cube), base: Cube.clone(S.base), history: S.history.slice() };
-    S.paint = 0;
+    S.paintBackup = { cube: P.clone(S.cube), base: P.clone(S.base), history: S.history.slice() };
+    S.paint = isPyra() ? 2 : 0;
     setFront('F');
     $('paint-box').hidden = false;
     $('paint').textContent = t('Stop painting');
@@ -513,10 +675,13 @@
       case 'grey': return t('There are still {n} grey stickers to paint.', { n: p.n });
       case 'count': return p.per === 4
         ? t('There are {n} {color} stickers, but there should be 4.', { n: p.n, color: colorWord(p.color) })
-        : t('There are {n} {color} stickers, but there should be 9.', { n: p.n, color: colorWord(p.color) });
+        : p.per === 9 ? t('There are {n} {color} stickers, but there should be 9.', { n: p.n, color: colorWord(p.color) })
+          : t('There are {n} {color} stickers, but there should be {per}.', { n: p.n, color: colorWord(p.color), per: p.per });
       case 'badPiece': return t('A piece has colours that can never be together: {colors}.', { colors: colors(p.colors) });
       case 'duplicate': return t('Two pieces have the same colours: {colors}.', { colors: colors(p.colors) });
       case 'mirror': return t('The corner {colors} has its colours in an impossible order.', { colors: colors(p.colors) });
+      case 'centres': return t('The centre stickers are mixed up in an impossible way: each colour needs 4 pieces of each kind of centre.');
+      case 'wingFlip': return t('A small edge piece is the wrong way round. On a big cube they can never flip on their own. Check your colours!');
       case 'twist': return t('One corner is twisted. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
       case 'flip': return t('One edge is flipped. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
       default: return t('Two pieces are swapped. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
@@ -528,20 +693,21 @@
   }
 
   function paintDone() {
-    const problems = Cube.check(S.cube, S.size);
+    const problems = P.check(S.cube);
     if (problems.length) { showPaintProblems(problems); return; }
-    S.base = Cube.clone(S.cube);
+    S.base = P.clone(S.cube);
     S.history = [];
     endPaint(true);
     msg(t('Your cube is ready! Press "Solve it step by step" and follow along.'));
   }
 
-  // A cube read by the camera scanner (scan.js).
+  // A puzzle read by the camera scanner (scan.js).
   function useScan(cube) {
     S.queue = []; S.anim = null;
-    const problems = Cube.check(cube, S.size);
+    if (isPyra() && !Pyra.placed(cube)) cube = Pyra.normalize(cube);   // held another way round
+    const problems = P.check(cube);
     if (!problems.length) {
-      S.cube = cube; S.base = Cube.clone(cube); S.history = [];
+      S.cube = cube; S.base = P.clone(cube); S.history = [];
       setFront('F');
       afterChange();
       msg(t('Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".'));
@@ -561,7 +727,8 @@
   }
 
   function paintGrey() {
-    for (const c of S.cube) if (c.s.length > 1 && shown(c)) for (const s of c.s) s.c = Cube.GREY;
+    if (isPyra()) S.cube = S.cube.map(() => Cube.GREY);
+    else for (const c of S.cube) if (shown(c) && !fixedCentre(c)) for (const s of c.s) s.c = Cube.GREY;
     afterChange();
   }
 
@@ -569,9 +736,9 @@
     for (let i = polys.length - 1; i >= 0; i--) {
       const p = polys[i];
       if (!inside(p.pts, x, y)) continue;
-      if (!p.st) return;
-      if (p.cubie.s.length === 1) { msg(t("The centres can't be painted: they never move. Turn your cube so it matches them.")); return; }
-      p.st.c = S.paint;
+      if (!p.set) return;
+      if (p.set === 'fixed') { msg(t("The centres can't be painted: they never move. Turn your cube so it matches them.")); return; }
+      p.set(S.paint);
       msg('');
       afterChange();
       return;
@@ -606,11 +773,14 @@
 
   function updatePalette() {
     const counts = [0, 0, 0, 0, 0, 0, 0];
-    for (const c of S.cube) if (shown(c)) for (const s of c.s) counts[s.c]++;
+    if (isPyra()) for (const c of S.cube) counts[c]++;
+    else for (const c of S.cube) if (shown(c)) for (const s of c.s) counts[s.c]++;
+    const per = isPyra() ? 9 : S.size * S.size;
     for (const b of $('palette').children) {
       const i = +b.dataset.color;
+      b.hidden = isPyra() && (i === 1 || i === 4);
       b.setAttribute('aria-checked', String(S.paint === i));
-      b.querySelector('.cnt').textContent = i === Cube.GREY ? (counts[i] || '') : counts[i] + '/' + S.size * S.size;
+      b.querySelector('.cnt').textContent = i === Cube.GREY ? (counts[i] || '') : counts[i] + '/' + per;
     }
   }
 
@@ -618,12 +788,17 @@
 
   function startRepeat() {
     if (S.paint != null) return;
-    const seq = Cube.parseSeq($('rep-seq').value);
-    if (!seq || !seq.length) { $('rep-out').textContent = t("Use the letters U D L R F B, with ' for backwards and 2 for a half turn."); return; }
+    const seq = P.parseSeq($('rep-seq').value);
+    if (!seq || !seq.length) {
+      $('rep-out').textContent = isPyra() ? t("Use the letters U L R B (u l r b for the tips), with ' for backwards.")
+        : isBig() ? t("Use the letters U D L R F B (u d l r f b for the layers just inside), with ' for backwards and 2 for a half turn.")
+          : t("Use the letters U D L R F B, with ' for backwards and 2 for a half turn.");
+      return;
+    }
     stopHelp();
     if (busy()) return;
     setFront('F', false);
-    const order = Cube.order(seq, S.size);
+    const order = P.order(seq);
     S.repeat = { seq, order, rep: 0, paused: false, acc: 0, fast: order > 12 };
     $('rep-stop').disabled = false;
     renderRepeat();
@@ -639,10 +814,11 @@
   function repeatTick(dt) {
     const R = S.repeat;
     if (!R || R.paused || busy()) return;
-    if (R.rep >= R.order) {
+    if (R.order == null || R.rep >= R.order) {
       const n = R.order, moves = R.order * R.seq.length;
       stopRepeat();
-      $('rep-out').innerHTML = t('Back to the start after <strong>{n}</strong> repeats ({m} moves)!', { n: Site.num(n, 0), m: Site.num(moves, 0) });
+      $('rep-out').innerHTML = n == null ? t('That takes too long: more than 5000 repeats!')
+        : t('Back to the start after <strong>{n}</strong> repeats ({m} moves)!', { n: Site.num(n, 0), m: Site.num(moves, 0) });
       return;
     }
     if (!R.fast || R.rep < 2) {
@@ -657,7 +833,7 @@
     if (!k) return;
     R.acc -= k;
     for (let i = 0; i < k; i++) {
-      Cube.apply(S.cube, R.seq);
+      P.apply(S.cube, R.seq);
       for (const m of R.seq) S.history.push({ type: 'move', m });
     }
     R.rep += k;
@@ -683,10 +859,36 @@
   // ---------- Readouts ----------
 
   function updateFaceButtons() {
+    if (isPyra()) return;
     for (const row of document.querySelectorAll('.face-name')) {
       const abs = Cube.VIEW[S.front][row.dataset.face];
-      row.querySelector('.face-dot').style.background = PALETTE[Cube.centerColor(S.cube, abs)];
+      row.querySelector('.face-dot').style.background = PALETTE[P.center(S.cube, abs)];
     }
+  }
+
+  function rulesList() {
+    const ok = (b) => `<span class="${b ? 'ok' : 'bad'}">${b ? '✓' : '✗'}</span> `;
+    const word = (p) => p ? t('odd') : t('even');
+    if (isPyra()) {
+      const inv = Pyra.invariants(S.cube);
+      return [
+        ok(!inv.flip) + (inv.flip ? t('One edge is flipped on its own') : t('Flipped edges come in pairs')),
+        ok(!inv.edgeParity) + (inv.edgeParity ? t('Two edges are swapped on their own') : t('Edges are only moved three at a time')),
+        ok(true) + t('Tips and corners can be turned any way'),
+      ];
+    }
+    const inv = isBig() ? Big.invariants(S.cube, S.size) : Cube.invariants(S.cube);
+    const twist = ok(!inv.twist) + (inv.twist === 1 ? t('Corner twists: one third of a turn left over') : inv.twist === 2 ? t('Corner twists: two thirds of a turn left over') : t('Corner twists add up to whole turns'));
+    const wings = () => ok(inv.wingsOK) + (inv.wingsOK ? t('Small edge pieces never flip on their own') : t('A small edge piece is flipped on its own'));
+    if (two()) return [twist, ok(true) + t('No edges, so any two corners can be swapped')];
+    if (S.size === 4) return [twist, wings(), ok(true) + t('Any two pieces can be swapped: the inner layers make up for it')];
+    const flip = ok(!inv.flip) + (S.size === 5
+      ? (inv.flip ? t('One middle edge is flipped on its own') : t('Flipped middle edges come in pairs'))
+      : (inv.flip ? t('One edge is flipped on its own') : t('Flipped edges come in pairs')));
+    const swaps = ok(inv.cornerParity === inv.edgeParity) + (S.size === 5
+      ? t('Swaps: corners {a}, middle edges {b}', { a: word(inv.cornerParity), b: word(inv.edgeParity) })
+      : t('Swaps: corners {a}, edges {b}', { a: word(inv.cornerParity), b: word(inv.edgeParity) }));
+    return S.size === 5 ? [twist, flip, swaps, wings()] : [twist, flip, swaps];
   }
 
   function afterChange() {
@@ -696,29 +898,18 @@
     $('history').textContent = last.length ? (moves.length > 30 ? '… ' : '') + last.join(' ') : t('No moves yet.');
 
     const painting = S.paint != null;
-    const problems = painting ? null : Cube.check(S.cube, S.size);
-    const solved = !painting && Cube.isSolved(S.cube, S.size);
+    const problems = painting ? null : P.check(S.cube);
+    const solved = !painting && P.isSolved(S.cube);
     $('r-status').textContent = painting ? t('Painting…') : solved ? t('Solved!') : problems.length ? t('Impossible!') : t('Mixed up');
 
     // Hidden rules
     const rules = $('rules');
-    if (painting || problems.some((p) => !['twist', 'flip', 'parity'].includes(p.code))) {
+    if (painting || problems.some((p) => !['twist', 'flip', 'parity', 'wingFlip'].includes(p.code))) {
       rules.innerHTML = `<li>${t('Finish painting to see the hidden rules.')}</li>`;
       $('verdict').textContent = '';
       $('r-rules').textContent = '–';
     } else {
-      const inv = Cube.invariants(S.cube);
-      const ok = (b) => `<span class="${b ? 'ok' : 'bad'}">${b ? '✓' : '✗'}</span> `;
-      const word = (p) => p ? t('odd') : t('even');
-      const twist = ok(!inv.twist) + (inv.twist === 1 ? t('Corner twists: one third of a turn left over') : inv.twist === 2 ? t('Corner twists: two thirds of a turn left over') : t('Corner twists add up to whole turns'));
-      rules.innerHTML = (two() ? [
-        twist,
-        ok(true) + t('No edges, so any two corners can be swapped'),
-      ] : [
-        twist,
-        ok(!inv.flip) + (inv.flip ? t('One edge is flipped on its own') : t('Flipped edges come in pairs')),
-        ok(inv.cornerParity === inv.edgeParity) + t('Swaps: corners {a}, edges {b}', { a: word(inv.cornerParity), b: word(inv.edgeParity) }),
-      ]).map((x) => `<li>${x}</li>`).join('');
+      rules.innerHTML = rulesList().map((x) => `<li>${x}</li>`).join('');
       const good = !problems.length;
       $('verdict').textContent = good ? t('This cube can be solved.') : t('This cube can never be solved by turning!');
       $('r-rules').innerHTML = good ? `<span class="ok-mark">✓</span> ${t('kept')}` : `✗ ${t('broken')}`;
@@ -733,73 +924,102 @@
 
   function buildFaceButtons() {
     const grid = $('face-buttons');
-    for (const f of ['U', 'D', 'F', 'B', 'L', 'R']) {
+    grid.innerHTML = '';
+    const row = (key, label, dot, moves) => {
       const name = document.createElement('div');
       name.className = 'face-name';
-      name.dataset.face = f;
-      name.innerHTML = `<span class="face-dot"></span>${t(FACE_WORDS[f])}`;
+      name.dataset.face = key;
+      name.innerHTML = (dot ? '<span class="face-dot"></span>' : '') + t(label);
       grid.appendChild(name);
-      for (const m of [f, f + "'", f + '2']) {
+      for (const m of moves) {
         const b = document.createElement('button');
-        b.className = 'btn';
+        b.className = 'btn' + (m[0] !== m[0].toUpperCase() ? ' inner' : '');
         b.textContent = m;
         b.addEventListener('click', () => userMoves([m]));
         grid.appendChild(b);
       }
+    };
+    if (isPyra()) {
+      grid.style.gridTemplateColumns = 'auto repeat(4, minmax(0, 1fr))';
+      for (const X of Pyra.CORNERS) { const x = X.toLowerCase(); row(X, CORNER_WORDS[X], false, [X, X + "'", x, x + "'"]); }
+      return;
+    }
+    grid.style.gridTemplateColumns = isBig() ? 'auto repeat(6, minmax(0, 1fr))' : '';
+    for (const f of ['U', 'D', 'F', 'B', 'L', 'R']) {
+      const x = f.toLowerCase();
+      row(f, FACE_WORDS[f], true, isBig() ? [f, f + "'", f + '2', x, x + "'", x + '2'] : [f, f + "'", f + '2']);
     }
   }
 
+  // ---------- Counting ----------
+
+  const F = (n) => { let r = 1n; for (let i = 2n; i <= BigInt(n); i++) r *= i; return r; };
+  const COUNT = (() => {
+    const corners = [
+      { math: '8 × 7 × 6 × 5 × 4 × 3 × 2 × 1', f: 40320n },
+      { math: '3 × 3 × 3 × 3 × 3 × 3 × 3', f: 2187n },
+    ];
+    const centres = { math: '24! ÷ (4! × 4! × 4! × 4! × 4! × 4!)', f: F(24) / 24n ** 6n };
+    return {
+      2: { list: 'count-steps-2', ids: 'cm2-', rows: [...corners, { math: '÷ 24', div: 24n }] },
+      3: { list: 'count-steps', ids: 'cm-', rows: [...corners, { math: '12 × 11 × 10 × … × 2 × 1', f: 479001600n },
+        { math: '2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2', f: 2048n }, { math: '÷ 2', div: 2n }] },
+      4: { list: 'count-steps-4', ids: 'cm4-', rows: [...corners, { math: '24 × 23 × 22 × … × 2 × 1', f: F(24) }, centres, { math: '÷ 24', div: 24n }] },
+      5: { list: 'count-steps-5', ids: 'cm5-', rows: [{ math: '43 252 003 274 489 856 000', f: 43252003274489856000n },
+        { math: '24 × 23 × 22 × … × 2 × 1', f: F(24) }, centres, centres] },
+      pyra: { list: 'count-steps-p', ids: 'cmp-', rows: [{ math: '3 × 3 × 3 × 3', f: 81n }, { math: '3 × 3 × 3 × 3', f: 81n },
+        { math: '6 × 5 × 4 × 3 × 2 × 1 ÷ 2', f: 360n }, { math: '2 × 2 × 2 × 2 × 2', f: 32n }] },
+    };
+  })();
+  const totalOf = (k) => COUNT[k].rows.reduce((tot, r) => (r.f ? tot * r.f : tot / r.div), 1n);
+
   function initCount() {
     const fmt = (n) => BigInt(n).toLocaleString(Site.locale);
-    const rows2 = [
-      { math: '8 × 7 × 6 × 5 × 4 × 3 × 2 × 1', f: 40320n },
-      { math: '3 × 3 × 3 × 3 × 3 × 3 × 3', f: 2187n },
-      { math: '÷ 24', f: null, div: 24n },
-    ];
-    let total2 = 1n;
-    rows2.forEach((r, i) => {
-      total2 = r.f ? total2 * r.f : total2 / r.div;
-      const lead = r.f ? r.math + ' = ' + fmt(r.f) : r.math;
-      $('cm2-' + i).innerHTML = `${lead}<br>${t('Total so far:')} <span class="total">${fmt(total2)}</span>`;
-    });
-    const rows = [
-      { math: '8 × 7 × 6 × 5 × 4 × 3 × 2 × 1', f: 40320n },
-      { math: '3 × 3 × 3 × 3 × 3 × 3 × 3', f: 2187n },
-      { math: '12 × 11 × 10 × … × 2 × 1', f: 479001600n },
-      { math: '2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2', f: 2048n },
-      { math: '÷ 2', f: null },
-    ];
-    let total = 1n;
-    rows.forEach((r, i) => {
-      total = r.f ? total * r.f : total / 2n;
-      const lead = r.f ? r.math + ' = ' + fmt(r.f) : r.math;
-      $('cm-' + i).innerHTML = `${lead}<br>${t('Total so far:')} <span class="total">${fmt(total)}</span>`;
-    });
-    const N3 = total;
-    const N = Number(total);
-    const years = N / 31557600;
+    for (const k in COUNT) {
+      let total = 1n;
+      COUNT[k].rows.forEach((r, i) => {
+        total = r.f ? total * r.f : total / r.div;
+        const lead = r.f ? r.math + ' = ' + fmt(r.f) : r.math;
+        const el = $(COUNT[k].ids + i);
+        if (el) el.innerHTML = `${lead}<br>${t('Total so far:')} <span class="total">${fmt(total)}</span>`;
+      });
+    }
+    const N3 = Number(totalOf(3)), N2 = Number(totalOf(2)), N4 = Number(totalOf(4)), N5 = Number(totalOf(5)), NP = Number(totalOf('pyra'));
+    const years = N3 / 31557600;
     const cube = 0.057, earth = 5.1e14;
-    const depth = N * cube * cube / earth * cube;
-    const lightYears = N * cube / 9.4607e15;
-    const N2 = Number(total2);
-    const compare3 = [
-      t('Showing one position every second would take about {y} billion years: around {k} times the age of the Universe.', { y: Site.num(years / 1e9, 0), k: Site.num(years / 13.8e9, 0) }),
-      t('One real cube for every position (5.7 cm each) would cover the whole Earth in a layer {d} m deep.', { d: Site.num(depth, 0) }),
-      t('Lined up in a row, those cubes would stretch {ly} light-years: far past the nearest stars.', { ly: Site.num(lightYears, 0) }),
-    ];
-    const compare2 = [
-      t('Showing one position every second would take about {d} days, day and night.', { d: Site.num(N2 / 86400, 0) }),
-      t('One 2×2 cube for every position (5 cm each), stacked in a tower, would reach {km} km high: higher than where space begins (100 km)!', { km: Site.num(N2 * 0.05 / 1000, 0) }),
-      t('The big cube has about {k} million million times more positions.', { k: Site.num(N / N2 / 1e12, 0) }),
-    ];
+    const compare = {
+      3: [
+        t('Showing one position every second would take about {y} billion years: around {k} times the age of the Universe.', { y: Site.num(years / 1e9, 0), k: Site.num(years / 13.8e9, 0) }),
+        t('One real cube for every position (5.7 cm each) would cover the whole Earth in a layer {d} m deep.', { d: Site.num(N3 * cube * cube / earth * cube, 0) }),
+        t('Lined up in a row, those cubes would stretch {ly} light-years: far past the nearest stars.', { ly: Site.num(N3 * cube / 9.4607e15, 0) }),
+      ],
+      2: [
+        t('Showing one position every second would take about {d} days, day and night.', { d: Site.num(N2 / 86400, 0) }),
+        t('One 2×2 cube for every position (5 cm each), stacked in a tower, would reach {km} km high: higher than where space begins (100 km)!', { km: Site.num(N2 * 0.05 / 1000, 0) }),
+        t('The big cube has about {k} million million times more positions.', { k: Site.num(N3 / N2 / 1e12, 0) }),
+      ],
+      4: [
+        t('That is about {k} million times more than the 3×3’s number multiplied by itself!', { k: Site.num(N4 / N3 / N3 / 1e6, 0) }),
+        t('If all 8 billion people on Earth each showed one new position every second, it would still take about {y} billion billion billion years.', { y: Site.num(N4 / 8e9 / 31557600 / 1e27, 0) }),
+      ],
+      5: [
+        t('That is more than the number of atoms in a million billion billion planets like the Earth.'),
+        t('It has about {k} billion billion billion times more positions than a 4×4.', { k: Site.num(N5 / N4 / 1e27, 0) }),
+      ],
+      pyra: [
+        t('Showing one position every second would take about {d} days: well over two years.', { d: Site.num(NP / 86400, 0) }),
+        t('Without the tips there are only {n} positions, and none needs more than 11 big turns. The helper looks at all of them to find the shortest way!', { n: fmt(NP / 81) }),
+        t('The 3×3 has about {k} billion times more positions.', { k: Site.num(N3 / NP / 1e9, 0) }),
+      ],
+    };
 
     let count = 1;
-    const list = () => [...document.querySelectorAll(two() ? '#count-steps-2 li' : '#count-steps li')];
+    const list = () => [...document.querySelectorAll('#' + COUNT[S.size].list + ' li')];
     renderCount = (restart) => {
       const items = list();
       if (restart) count = 1;
-      $('big-number').textContent = fmt(two() ? total2 : N3);
-      $('compare').innerHTML = (two() ? compare2 : compare3).map((x) => `<li>${x}</li>`).join('');
+      $('big-number').textContent = fmt(totalOf(S.size));
+      $('compare').innerHTML = compare[S.size].map((x) => `<li>${x}</li>`).join('');
       items.forEach((li, i) => li.classList.toggle('hidden', i >= count));
       $('count-result').hidden = count < items.length;
       $('count-next').disabled = count >= items.length;
@@ -810,28 +1030,53 @@
   }
   let renderCount = () => {};
 
-  // ---------- 3×3 or 2×2 ----------
+  // ---------- Which puzzle ----------
+
+  // Parts of the page that belong to some puzzles only: data-only="3 5 pyra".
+  function showOnly() {
+    const k = String(S.size);
+    for (const el of document.querySelectorAll('[data-only]')) {
+      const on = el.dataset.only.split(' ').includes(k);
+      el.classList.toggle('off', !on);
+      if (el.tagName === 'OPTION') el.disabled = !on;
+    }
+    // Repeat presets: keep only those for this puzzle.
+    const sel = $('rep-preset');
+    if (!sel._all) sel._all = [...sel.options];
+    sel.innerHTML = '';
+    for (const o of sel._all) if (!o.dataset.only || o.dataset.only.split(' ').includes(k)) sel.appendChild(o);
+    sel.selectedIndex = 0;
+    $('rep-seq').value = sel.value;
+  }
 
   function setSize(n, quiet) {
-    n = n === 2 ? 2 : 3;
+    n = n === 'pyra' ? 'pyra' : SIZES.includes(+n) ? +n : 3;
     if (window.RubikScan && RubikScan.state.on) $('scan-cancel').click();
     stopHelp(); stopRepeat();
     if (S.paint != null) endPaint(false);
     S.size = n;
     document.documentElement.dataset.cube = String(n);
     for (const b of document.querySelectorAll('[data-size]')) {
-      const on = +b.dataset.size === n;
+      const on = b.dataset.size === String(n);
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', String(on));
     }
     try { localStorage.setItem('rub.size', String(n)); } catch (e) { /* private mode */ }
     S.queue = []; S.anim = null;
-    S.cube = Cube.solved(); S.base = Cube.solved(); S.history = [];
+    S.cube = P.solved(); S.base = P.solved(); S.history = [];
+    buildFaceButtons();
+    showOnly();
     setFront('F');
     if (!quiet) msg('');
     $('rep-out').textContent = '';
     renderCount(true);
     afterChange();
+    // Get the solver's tables ready while the player looks around.
+    setTimeout(() => {
+      if (S.size !== n) return;
+      if (isPyra()) Pyra.table();
+      else if (isBig()) { for (const k of (n === 5 ? ['pc', 'xc', 'wing'] : ['xc', 'wing'])) Big.cycles(n, k); }
+    }, 400);
   }
 
   // Pointer: drag to turn the view, click to paint.
@@ -867,7 +1112,7 @@
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const f = e.key.toUpperCase();
-    if ('UDLRFB'.includes(f) && f.length === 1) {
+    if ((isPyra() ? 'ULRB' : 'UDLRFB').includes(f) && f.length === 1) {
       e.preventDefault();
       userMoves([e.shiftKey ? f + "'" : f]);
     }
@@ -896,7 +1141,7 @@
   $('t-flip').addEventListener('click', () => tamper('flip'));
   $('t-swap').addEventListener('click', () => tamper('swap'));
   $('t-swapc').addEventListener('click', () => tamper('swapC'));
-  for (const b of document.querySelectorAll('[data-size]')) b.addEventListener('click', () => { if (+b.dataset.size !== S.size) setSize(+b.dataset.size); });
+  for (const b of document.querySelectorAll('[data-size]')) b.addEventListener('click', () => { if (b.dataset.size !== String(S.size)) setSize(b.dataset.size); });
   $('repair').addEventListener('click', repair);
   $('rep-preset').addEventListener('change', (e) => {
     if (e.target.value) $('rep-seq').value = e.target.value;
@@ -919,13 +1164,12 @@
   document.addEventListener('input', () => { if (S.dirty) draw(); });
   document.addEventListener('click', () => { if (S.dirty) draw(); });
 
-  window.RubikPage = { useScan, stopAll, size: () => S.size, setSize };
-  buildFaceButtons();
+  window.RubikPage = { useScan, stopAll, size: () => S.size, setSize, state: S };
   buildPalette();
   initCount();
-  let start = 3;
+  let start = '3';
   const q = new URLSearchParams(location.search).get('cube');
-  try { start = q ? +q : +(localStorage.getItem('rub.size') || 3); } catch (e) { /* private mode */ }
+  try { start = q || localStorage.getItem('rub.size') || '3'; } catch (e) { start = q || '3'; }
   setSize(start, true);
   requestAnimationFrame(frame);
 })();
