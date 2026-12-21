@@ -1,0 +1,159 @@
+/* Styles specific to the Rubik's cube page. */
+
+.stage canvas#scene { aspect-ratio: 4 / 3; touch-action: none; cursor: grab; }
+.stage canvas#scene.painting { cursor: crosshair; }
+.stage canvas#scene:active { cursor: grabbing; }
+
+/* Face buttons: one row per face, colour dot + three turns */
+.face-grid {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 6px 6px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.face-name { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.face-dot {
+  width: 16px; height: 16px; border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  flex: none;
+}
+.face-grid .btn {
+  padding: 6px 0;
+  font: 600 0.95rem/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  min-width: 0;
+}
+
+.btn.small { padding: 5px 12px; font-size: 0.85rem; }
+
+.panel h3.sub { font-size: 1rem; margin: 16px 0 4px; }
+
+/* Help box under the cube */
+.help-box {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px 14px;
+  background: var(--surface-2);
+}
+.help-stage { font-weight: 700; font-size: 1.05rem; }
+.help-hold { margin-top: 2px; display: flex; align-items: baseline; gap: 8px; }
+.help-hold .face-dot { align-self: center; }
+.help-tip { margin: 6px 0 8px; color: var(--muted); font-size: 0.92rem; }
+.help-moves {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  font: 600 1.05rem/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  margin-bottom: 8px;
+}
+.help-moves span {
+  padding: 5px 7px; border-radius: 6px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.help-moves span.done { opacity: 0.4; }
+.help-moves span.now { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.help-progress { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; }
+.help-box .buttons { margin-bottom: 0; }
+
+.cube-log { border-top: 1px solid var(--border); padding: 8px 14px 10px; }
+.cube-history {
+  font: 0.9rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--muted);
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+}
+.cube-msg { margin: 4px 0 0; font-size: 0.92rem; }
+.cube-msg:empty { display: none; }
+
+/* Paint mode */
+.palette { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
+.palette button {
+  width: 38px; height: 38px; border-radius: 8px;
+  border: 2px solid rgba(0, 0, 0, 0.3);
+  cursor: pointer; position: relative;
+  font: 600 11px/1 system-ui, sans-serif; color: #222;
+}
+.palette button[aria-checked="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.palette button .cnt { position: absolute; right: 2px; bottom: 2px; background: rgba(255,255,255,0.85); border-radius: 4px; padding: 1px 3px; }
+.paint-problems { margin: 8px 0 0; padding-left: 18px; color: #c0392b; font-size: 0.9rem; }
+.paint-problems:empty { display: none; }
+@media (prefers-color-scheme: dark) { .paint-problems { color: #ff8a7a; } }
+
+/* Hidden rules */
+.rules { list-style: none; padding: 0; margin: 10px 0 6px; font-size: 0.92rem; }
+.rules li { margin-bottom: 4px; }
+.rules .ok { color: #1e8e4e; font-weight: 700; }
+.rules .bad { color: #d63a2a; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .rules .ok { color: #5fd38d; } .rules .bad { color: #ff7a6a; } }
+.verdict { font-weight: 700; margin: 0 0 10px; }
+
+/* Repeat experiment */
+.seq-input {
+  width: 100%;
+  font: 1rem/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text);
+  margin-bottom: 12px;
+}
+.rep-out { margin: 4px 0 0; font-size: 0.95rem; }
+.rep-out:empty { display: none; }
+
+/* Wide panels below the simulation */
+.wide-panel { margin-top: 20px; }
+.wide-panel h2 { font-size: 1.15rem; }
+
+.count-steps { padding-left: 22px; margin: 12px 0; }
+.count-steps li { margin-bottom: 12px; }
+.count-steps li.hidden { display: none; }
+.count-math {
+  font: 0.98rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-top: 4px;
+  overflow-x: auto;
+}
+.count-math .total { color: var(--accent); font-weight: 700; }
+.count-result { margin-top: 14px; }
+.big-number {
+  font-size: clamp(1.3rem, 4.4vw, 2.2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.big-words { margin: 4px 0 8px; }
+.compare { padding-left: 20px; margin: 0; }
+.compare li { margin-bottom: 6px; }
+
+.method-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  padding: 0; margin: 12px 0 0;
+  list-style: none;
+  counter-reset: step;
+}
+.method-steps li {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 10px 12px 12px;
+  counter-increment: step;
+}
+.method-steps h3 { margin: 0 0 4px; font-size: 1rem; }
+.method-steps h3::before {
+  content: counter(step);
+  display: inline-grid; place-items: center;
+  width: 22px; height: 22px; margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent); color: var(--accent-text);
+  font-size: 0.8rem;
+}
+.method-steps p { margin: 0 0 8px; font-size: 0.92rem; }
+
+code {
+  font: 0.92em ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: var(--surface-2);
+  border-radius: 4px;
+  padding: 1px 4px;
+  white-space: nowrap;
+}
+.method-steps code { background: var(--surface); }

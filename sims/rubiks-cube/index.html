@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="rub.title">The Rubik's cube · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:rub.meta" content="Turn a Rubik's cube, count its 43 quintillion positions, discover its hidden rules and learn to solve it step by step.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="rubik.css">
+</head>
+<body data-sim="rubiks-cube">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ The Rubik's cube</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="The Rubik's cube">The Rubik's cube</h1>
+      <p data-i18n="rub.intro">A toy with 43 quintillion positions and only one solution. Turn it, take it apart, discover its hidden rules, and learn to solve it!</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage">
+          <div class="canvas-wrap">
+            <canvas id="scene" data-i18n-attr="aria-label:rub.canvasAria" aria-label="A 3D Rubik's cube that you can turn"></canvas>
+            <div class="zoom-bar">
+              <button class="zoom-btn wide" id="view-reset" data-i18n="Reset view">Reset view</button>
+            </div>
+          </div>
+          <div class="readouts">
+            <div class="readout"><span class="label" data-i18n="Moves">Moves</span><span class="value" id="r-moves">0</span></div>
+            <div class="readout"><span class="label" data-i18n="Cube">Cube</span><span class="value" id="r-status">Solved!</span></div>
+            <div class="readout"><span class="label" data-i18n="Hidden rules">Hidden rules</span><span class="value" id="r-rules">✓</span></div>
+          </div>
+
+          <div class="help-box" id="help-box" hidden>
+            <div class="help-stage" id="help-stage"></div>
+            <div class="help-hold" id="help-hold"></div>
+            <p class="help-tip" id="help-tip"></p>
+            <div class="help-moves" id="help-moves" aria-live="polite"></div>
+            <div class="help-progress" id="help-progress"></div>
+            <div class="buttons">
+              <button class="btn primary" id="help-next" data-i18n="Next move">Next move</button>
+              <button class="btn" id="help-play" data-i18n="Play">Play</button>
+              <button class="btn" id="help-step" data-i18n="Do this step">Do this step</button>
+              <button class="btn" id="help-stop" data-i18n="Stop helping">Stop helping</button>
+            </div>
+          </div>
+
+          <div class="cube-log">
+            <div class="cube-history" id="history" aria-label="Last moves" data-i18n-attr="aria-label:Last moves"></div>
+            <p class="cube-msg" id="msg" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <h2 data-i18n="Turn the faces">Turn the faces</h2>
+          <div class="face-grid" id="face-buttons"></div>
+          <div class="buttons">
+            <button class="btn primary" id="scramble" data-i18n="Scramble">Scramble</button>
+            <button class="btn" id="undo" data-i18n="Undo">Undo</button>
+            <button class="btn" id="reset" data-i18n="Reset">Reset</button>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" id="labels" checked> <span data-i18n="Show the face letters">Show the face letters</span></label>
+          </div>
+          <div class="inline-select">
+            <label for="speed" data-i18n="Turning speed">Turning speed</label>
+            <select id="speed">
+              <option value="0.6" data-i18n="Slow">Slow</option>
+              <option value="0.28" selected data-i18n="Normal">Normal</option>
+              <option value="0.1" data-i18n="Fast">Fast</option>
+              <option value="0" data-i18n="Instant">Instant</option>
+            </select>
+          </div>
+          <p class="hint" data-i18n="rub.keys">Keyboard: <kbd>U</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>R</kbd> <kbd>F</kbd> <kbd>B</kbd> turn a face, add <kbd>Shift</kbd> to turn it backwards. Drag the cube to look around it.</p>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="Help me solve it">Help me solve it</h2>
+          <div class="buttons">
+            <button class="btn primary" id="solve" data-i18n="Solve it step by step">Solve it step by step</button>
+          </div>
+          <p class="hint" data-i18n="rub.solveHint">The helper uses the beginner's method, one layer at a time. Follow along on a real cube! Press <kbd>Space</kbd> to play or pause.</p>
+          <h3 class="sub" data-i18n="Copy my real cube">Copy my real cube</h3>
+          <p class="hint" data-i18n="rub.paintHint">Hold your cube with yellow on top and green in front. Paint the screen cube to look the same, then let the helper solve it.</p>
+          <div class="buttons">
+            <button class="btn" id="paint" data-i18n="Paint the colours">Paint the colours</button>
+          </div>
+          <div class="paint-box" id="paint-box" hidden>
+            <div class="palette" id="palette" role="radiogroup" aria-label="Paint colour" data-i18n-attr="aria-label:Paint colour"></div>
+            <p class="hint" data-i18n="rub.paintHow">Pick a colour, then click stickers. Drag to see the other sides. The centres can't be painted: they never move.</p>
+            <div class="buttons">
+              <button class="btn primary" id="paint-done" data-i18n="Check my cube">Check my cube</button>
+              <button class="btn" id="paint-grey" data-i18n="Start from grey">Start from grey</button>
+              <button class="btn" id="paint-cancel" data-i18n="Cancel">Cancel</button>
+            </div>
+            <ul class="paint-problems" id="paint-problems"></ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="Take it apart">Take it apart</h2>
+          <p class="hint" data-i18n="rub.apartHint">Pretend you popped pieces out and put them back wrong. Can the cube still be solved?</p>
+          <div class="buttons">
+            <button class="btn" id="t-twist" data-i18n="Twist a corner">Twist a corner</button>
+            <button class="btn" id="t-flip" data-i18n="Flip an edge">Flip an edge</button>
+            <button class="btn" id="t-swap" data-i18n="Swap two edges">Swap two edges</button>
+          </div>
+          <ul class="rules" id="rules"></ul>
+          <p class="verdict" id="verdict"></p>
+          <div class="buttons">
+            <button class="btn" id="repair" data-i18n="Put it back together properly">Put it back together properly</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2 data-i18n="Repeat until it comes back">Repeat until it comes back</h2>
+          <div class="control">
+            <div class="control-head"><label for="rep-preset" data-i18n="Moves to repeat">Moves to repeat</label></div>
+            <select id="rep-preset">
+              <option value="R U R' U'">R U R' U'</option>
+              <option value="R U">R U</option>
+              <option value="R">R</option>
+              <option value="R2 U2">R2 U2</option>
+              <option value="F R U R' U' F'">F R U R' U' F'</option>
+              <option value="R U2 D' B D'">R U2 D' B D'</option>
+              <option value="" data-i18n="Your own…">Your own…</option>
+            </select>
+          </div>
+          <input type="text" id="rep-seq" class="seq-input" value="R U R' U'" spellcheck="false" autocomplete="off" aria-label="Moves to repeat" data-i18n-attr="aria-label:Moves to repeat">
+          <div class="buttons">
+            <button class="btn primary" id="rep-go" data-i18n="Repeat!">Repeat!</button>
+            <button class="btn" id="rep-stop" disabled data-i18n="Stop">Stop</button>
+          </div>
+          <p class="rep-out" id="rep-out" aria-live="polite"></p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel wide-panel" id="count">
+      <h2 data-i18n="How many ways can it be mixed up?">How many ways can it be mixed up?</h2>
+      <p data-i18n="rub.count.intro">Let's count! Imagine taking the cube apart and putting the pieces back in every way that a real cube allows.</p>
+      <ol class="count-steps" id="count-steps">
+        <li><div class="count-text" data-i18n="rub.count.s1">Put the 8 <strong>corners</strong> in the 8 corner spots. The first has 8 choices, the next 7, then 6…</div><div class="count-math" id="cm-0"></div></li>
+        <li><div class="count-text" data-i18n="rub.count.s2">Each corner can be <strong>turned</strong> 3 ways. But when 7 corners are turned, the last one has no choice left (hidden rule 1).</div><div class="count-math" id="cm-1"></div></li>
+        <li><div class="count-text" data-i18n="rub.count.s3">Put the 12 <strong>edges</strong> in the 12 edge spots: 12 choices, then 11, then 10…</div><div class="count-math" id="cm-2"></div></li>
+        <li><div class="count-text" data-i18n="rub.count.s4">Each edge can be <strong>flipped</strong> 2 ways. Again, the last one has no choice (hidden rule 2).</div><div class="count-math" id="cm-3"></div></li>
+        <li><div class="count-text" data-i18n="rub.count.s5">You can never swap just two pieces: corner swaps and edge swaps always go together (hidden rule 3). That leaves <strong>half</strong>.</div><div class="count-math" id="cm-4"></div></li>
+      </ol>
+      <div class="buttons">
+        <button class="btn primary" id="count-next" data-i18n="Next step">Next step</button>
+        <button class="btn" id="count-all" data-i18n="Show everything">Show everything</button>
+      </div>
+      <div class="count-result" id="count-result" hidden>
+        <div class="big-number" id="big-number"></div>
+        <p class="big-words" data-i18n="rub.count.words">That's about <strong>43 quintillion</strong>: 43 billion billion!</p>
+        <ul class="compare" id="compare"></ul>
+      </div>
+    </section>
+
+    <section class="panel wide-panel" id="method">
+      <h2 data-i18n="Learn to solve it: the beginner's method">Learn to solve it: the beginner's method</h2>
+      <p data-i18n="rub.method.intro">Always hold the cube with <strong>yellow on top</strong>. Solve the white bottom first, then the middle, then the yellow top. Each step has a short recipe of moves (an <em>algorithm</em>). Press <em>Try it</em> to see what a recipe does.</p>
+      <ol class="method-steps">
+        <li>
+          <h3 data-i18n="White cross">White cross</h3>
+          <p data-i18n="rub.m1">Make a white cross on the bottom, each edge matching the centre beside it. Turn the top until a white edge sits above its centre. White on top? Do <code>F2</code>. White facing you? Do <code>U' R' F R</code>.</p>
+          <button class="btn small" data-alg="U' R' F R" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="White corners">White corners</h3>
+          <p data-i18n="rub.m2">Put a white corner in the top layer, just above its spot at the front right. Repeat <code>R U R' U'</code> until it drops in the right way round (up to 5 times).</p>
+          <button class="btn small" data-alg="R U R' U'" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Middle layer">Middle layer</h3>
+          <p data-i18n="rub.m3">Find a top edge with no yellow. Turn the top until its front colour matches the front centre. If its top colour matches the right centre, do <code>U R U' R' U' F' U F</code>. If it matches the left centre, do <code>U' L' U L U F U' F'</code>.</p>
+          <button class="btn small" data-alg="U R U' R' U' F' U F" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Yellow cross">Yellow cross</h3>
+          <p data-i18n="rub.m4">Look at the yellow on top. A dot, an L at the back left, or a line from left to right? Do <code>F R U R' U' F'</code> and look again, until you have a cross.</p>
+          <button class="btn small" data-alg="F R U R' U' F'" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Yellow edges">Yellow edges</h3>
+          <p data-i18n="rub.m5">Turn the top until two edges match the centres below them. Hold those two at the back and right, then do <code>R U R' U R U2 R' U</code>.</p>
+          <button class="btn small" data-alg="R U R' U R U2 R' U" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Yellow corners in place">Yellow corners in place</h3>
+          <p data-i18n="rub.m6">Find a corner that is in its right spot (its colours match the three centres, even if it is twisted). Hold it at the front right and do <code>U R U' L' U R' U' L</code> until all four are in place.</p>
+          <button class="btn small" data-alg="U R U' L' U R' U' L" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Turn the yellow corners">Turn the yellow corners</h3>
+          <p data-i18n="rub.m7">Hold the cube still. Repeat <code>R' D' R D</code> until the front-right corner shows yellow on top. Then turn only the top to bring the next corner there. The bottom gets messy, but don't worry: it comes back at the very end!</p>
+          <button class="btn small" data-alg="R' D' R D" data-i18n="Try it">Try it</button>
+        </li>
+      </ol>
+    </section>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="rub.learn.p1">The cube is made of 26 small pieces. The 6 <strong>centres</strong> never move, so they tell you the colour of each face. There are 12 <strong>edges</strong> with 2 colours and 8 <strong>corners</strong> with 3 colours. A turn only moves pieces around: a corner stays a corner and an edge stays an edge.</p>
+        <p data-i18n="rub.learn.p2">Each face has a letter:</p>
+        <ul>
+          <li data-i18n="rub.learn.l1"><strong>U</strong> up, <strong>D</strong> down, <strong>F</strong> front, <strong>B</strong> back, <strong>L</strong> left, <strong>R</strong> right.</li>
+          <li data-i18n="rub.learn.l2">A letter alone means: turn that face a quarter turn <strong>clockwise</strong>, as if you were looking straight at it.</li>
+          <li data-i18n="rub.learn.l3">A little dash (<code>R'</code>) means anticlockwise. A <code>2</code> (<code>R2</code>) means a half turn.</li>
+        </ul>
+        <p style="margin-top:10px" data-i18n="rub.learn.p3"><strong>The hidden rules.</strong> Some things never change, however you turn: the corner twists always add up to whole turns, flipped edges always come in pairs, and pieces are never swapped on their own. Physicists love rules like this. They are called <strong>conservation laws</strong>, like the rule that energy is never created or destroyed. If you pop out a corner and put it back twisted, you break a rule, and no amount of turning will ever solve the cube.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="rub.try.1">Do <code>R</code> four times. Now try <code>R U R' U'</code> six times. Both come back!</li>
+          <li data-i18n="rub.try.2">How many times must you repeat <code>R U</code> before it comes back? Guess first, then use <em>Repeat until it comes back</em>.</li>
+          <li data-i18n="rub.try.3">Scramble the cube, press <em>Solve it step by step</em>, and copy every move on a real cube.</li>
+          <li data-i18n="rub.try.4">Twist a corner, then ask the helper to solve the cube. What does it say? Now twist the same corner twice more.</li>
+          <li data-i18n="rub.try.5">Flip an edge, turn the top a little, then flip an edge again. Can the cube be solved now?</li>
+          <li data-i18n="rub.try.6">Scramble the cube and watch the hidden rules while you turn. Do they ever break?</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="rub.old.p1">The number of positions is</p>
+          <div class="formula">8! · 3⁷ · 12! · 2¹¹ / 2 = 43 252 003 274 489 856 000</div>
+          <p data-i18n="rub.old.p2">If you take a cube apart and put it back together at random, there are 12 times more ways (3 × 2 × 2): only 1 in 12 of them can be solved.</p>
+          <p data-i18n="rub.old.p3"><strong>God's number</strong> is 20: in 2010, a team used Google's computers to show that every position can be solved in 20 moves or fewer (counting half turns as one move). Our beginner's method needs about 100 to 200 moves, and that's fine!</p>
+          <p data-i18n="rub.old.p4">All the cube's moves together form a <strong>group</strong>, the mathematics of symmetry. Physicists use the same mathematics to describe crystals and the particles inside atoms. The longest a sequence can take to come back is 1260 repeats: try <code>R U2 D' B D'</code>.</p>
+          <p data-i18n="rub.old.p5">Recipes like <code>R' D' R D</code> are called <strong>commutators</strong>: do A, do B, undo A, undo B. They change only a few pieces, which is why most solving methods are built from them.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="rub.footer">Colours: yellow opposite white, green opposite blue, red opposite orange. Some real cubes use other colours.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js"></script>
+  <script src="i18n.js"></script>
+  <script src="cube.js"></script>
+  <script src="rubik.js"></script>
+</body>
+</html>

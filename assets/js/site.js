@@ -133,6 +133,7 @@ const Site = (() => {
     { id: 'seasons',      path: 'sims/seasons/',      title: 'Seasons & day length',        blurb: 'Why are winter days short and summer days long?', next: ['moon', 'solar-system'] },
     { id: 'moon',         path: 'sims/moon/',         title: 'The Moon',                    blurb: 'Why does the Moon change shape, and always show us the same side?', next: ['seasons', 'cannon'] },
     { id: 'solar-system', path: 'sims/solar-system/', title: 'The solar system',            blurb: 'How long is a year on Jupiter? How old would you be on Pluto?', next: ['cannon', 'seasons'] },
+    { id: 'rubiks-cube',  path: 'sims/rubiks-cube/',  title: "The Rubik's cube",            blurb: 'How many ways can you mix it up? Find its hidden rules and learn to solve it.', next: ['pendulum', 'projectile'] },
   ];
 
   // ---------- Common translations ----------
@@ -160,6 +161,9 @@ const Site = (() => {
       'Seasons & day length': 'Les saisons et la durée du jour',
       'The Moon': 'La Lune',
       'The solar system': 'Le système solaire',
+      "The Rubik's cube": 'Le Rubik’s Cube',
+      'How many ways can you mix it up? Find its hidden rules and learn to solve it.':
+        'De combien de façons peut-on le mélanger ? Découvre ses règles cachées et apprends à le résoudre.',
       'Launch a ball on Earth, the Moon or other planets. Why does it fly in a curve?':
         'Lance une balle sur la Terre, la Lune ou d’autres planètes. Pourquoi vole-t-elle en courbe ?',
       'What makes a swing faster or slower: the string, the weight, or the angle?':
@@ -193,6 +197,9 @@ const Site = (() => {
       'Seasons & day length': 'Seizoenen en daglengte',
       'The Moon': 'De maan',
       'The solar system': 'Het zonnestelsel',
+      "The Rubik's cube": 'De Rubiks kubus',
+      'How many ways can you mix it up? Find its hidden rules and learn to solve it.':
+        'Op hoeveel manieren kun je hem door elkaar draaien? Ontdek zijn verborgen regels en leer hem oplossen.',
       'Launch a ball on Earth, the Moon or other planets. Why does it fly in a curve?':
         'Werp een bal op de aarde, de maan of andere planeten. Waarom vliegt hij in een boog?',
       'What makes a swing faster or slower: the string, the weight, or the angle?':

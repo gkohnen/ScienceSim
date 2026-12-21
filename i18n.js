@@ -22,6 +22,9 @@ Site.addStrings({
     'home.art.seasons': 'La Terre avec son axe penché qui tourne autour du Soleil',
     'home.art.moon': 'La Lune qui grandit de la nouvelle lune à la pleine lune',
     'home.art.solar': 'Le Soleil et quatre planètes sur leurs orbites',
+    'home.tag.maths': 'Maths et casse-têtes',
+    'home.p.rubik': '43 trillions de façons de le mélanger, et une seule solution. Découvre les règles cachées du cube et apprends à le résoudre pas à pas.',
+    'home.art.rubik': 'Un Rubik’s Cube en train d’être résolu',
     'home.footer': 'Fait pour les esprits curieux. Toutes les unités sont métriques.',
   },
   nl: {
@@ -46,6 +49,9 @@ Site.addStrings({
     'home.art.seasons': 'De aarde met een schuine as die rond de zon reist',
     'home.art.moon': 'De maan die groeit van nieuwe maan tot volle maan',
     'home.art.solar': 'De zon met vier planeten op hun banen',
+    'home.tag.maths': 'Wiskunde en puzzels',
+    'home.p.rubik': '43 triljoen manieren om hem door elkaar te draaien, en maar één oplossing. Ontdek de verborgen regels van de kubus en leer hem stap voor stap oplossen.',
+    'home.art.rubik': 'Een Rubiks kubus die wordt opgelost',
     'home.footer': 'Gemaakt voor nieuwsgierige geesten. Alle eenheden zijn metrisch.',
   },
 });
