@@ -157,3 +157,30 @@ code {
   white-space: nowrap;
 }
 .method-steps code { background: var(--surface); }
+
+/* Camera scanner */
+.scan-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  background: #111624;
+  color: #e8ebf2;
+}
+@media (max-width: 640px) { .scan-box { grid-template-columns: minmax(0, 1fr); } }
+.scan-box[hidden] { display: none; }
+.scan-view { width: 100%; aspect-ratio: 1; border-radius: 10px; display: block; background: #000; }
+.scan-title { font-weight: 700; font-size: 1.05rem; }
+.scan-instr { margin: 6px 0 10px; }
+.scan-box .hint { color: #9aa3b5; }
+.scan-box .btn { color: inherit; }
+.scan-msg { margin: 8px 0; color: #ffb38a; }
+.scan-msg:empty { display: none; }
+.scan-faces { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.scan-thumb {
+  display: grid; grid-template-columns: repeat(3, 10px); gap: 2px;
+  padding: 3px; border-radius: 5px; background: #000;
+  border: 2px solid transparent;
+}
+.scan-thumb.now { border-color: #ff7a33; }
+.scan-thumb span { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.15); }

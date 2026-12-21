@@ -35,6 +35,23 @@
               <button class="zoom-btn wide" id="view-reset" data-i18n="Reset view">Reset view</button>
             </div>
           </div>
+          <div class="scan-box" id="scan-box" hidden>
+            <canvas class="scan-view" id="scan-view" data-i18n-attr="aria-label:Camera picture with a guide square" aria-label="Camera picture with a guide square"></canvas>
+            <video id="scan-video" playsinline muted hidden></video>
+            <div class="scan-side">
+              <div class="scan-title" id="scan-title"></div>
+              <p class="scan-instr" id="scan-instr"></p>
+              <div class="scan-faces" id="scan-faces"></div>
+              <p class="scan-msg" id="scan-msg" aria-live="polite"></p>
+              <div class="buttons">
+                <button class="btn primary" id="scan-grab" data-i18n="Got it!">Got it!</button>
+                <button class="btn" id="scan-back" data-i18n="rub.scanBack">Back</button>
+                <button class="btn" id="scan-cancel" data-i18n="Cancel">Cancel</button>
+                <button class="btn" id="scan-switch" hidden data-i18n="Switch camera">Switch camera</button>
+              </div>
+              <p class="hint" data-i18n="rub.scanTips">Hold the face flat and close, filling the square. Use daylight or a bright lamp and avoid shiny reflections. Press <kbd>Space</kbd> for "Got it!". The video stays on your device: nothing is recorded or sent.</p>
+            </div>
+          </div>
           <div class="readouts">
             <div class="readout"><span class="label" data-i18n="Moves">Moves</span><span class="value" id="r-moves">0</span></div>
             <div class="readout"><span class="label" data-i18n="Cube">Cube</span><span class="value" id="r-status">Solved!</span></div>
@@ -93,8 +110,9 @@
           </div>
           <p class="hint" data-i18n="rub.solveHint">The helper uses the beginner's method, one layer at a time. Follow along on a real cube! Press <kbd>Space</kbd> to play or pause.</p>
           <h3 class="sub" data-i18n="Copy my real cube">Copy my real cube</h3>
-          <p class="hint" data-i18n="rub.paintHint">Hold your cube with yellow on top and green in front. Paint the screen cube to look the same, then let the helper solve it.</p>
+          <p class="hint" data-i18n="rub.copyHint">Show your cube to the camera, or paint the screen cube to look like yours. Then let the helper solve it.</p>
           <div class="buttons">
+            <button class="btn" id="scan-start" data-i18n="Scan with the camera">Scan with the camera</button>
             <button class="btn" id="paint" data-i18n="Paint the colours">Paint the colours</button>
           </div>
           <div class="paint-box" id="paint-box" hidden>
@@ -255,5 +273,6 @@
   <script src="i18n.js"></script>
   <script src="cube.js"></script>
   <script src="rubik.js"></script>
+  <script src="scan.js"></script>
 </body>
 </html>

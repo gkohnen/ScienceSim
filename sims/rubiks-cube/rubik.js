@@ -464,29 +464,55 @@
     afterChange();
   }
 
+  function problemText(p) {
+    const colors = (cs) => cs.map(colorWord).join(' + ');
+    switch (p.code) {
+      case 'grey': return t('There are still {n} grey stickers to paint.', { n: p.n });
+      case 'count': return t('There are {n} {color} stickers, but there should be 9.', { n: p.n, color: colorWord(p.color) });
+      case 'badPiece': return t('A piece has colours that can never be together: {colors}.', { colors: colors(p.colors) });
+      case 'duplicate': return t('Two pieces have the same colours: {colors}.', { colors: colors(p.colors) });
+      case 'mirror': return t('The corner {colors} has its colours in an impossible order.', { colors: colors(p.colors) });
+      case 'twist': return t('One corner is twisted. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
+      case 'flip': return t('One edge is flipped. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
+      default: return t('Two pieces are swapped. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
+    }
+  }
+
+  function showPaintProblems(problems) {
+    $('paint-problems').innerHTML = problems.map((p) => `<li>${problemText(p)}</li>`).join('');
+  }
+
   function paintDone() {
     const problems = Cube.check(S.cube);
-    const colors = (cs) => cs.map(colorWord).join(' + ');
-    const text = (p) => {
-      switch (p.code) {
-        case 'grey': return t('There are still {n} grey stickers to paint.', { n: p.n });
-        case 'count': return t('There are {n} {color} stickers, but there should be 9.', { n: p.n, color: colorWord(p.color) });
-        case 'badPiece': return t('A piece has colours that can never be together: {colors}.', { colors: colors(p.colors) });
-        case 'duplicate': return t('Two pieces have the same colours: {colors}.', { colors: colors(p.colors) });
-        case 'mirror': return t('The corner {colors} has its colours in an impossible order.', { colors: colors(p.colors) });
-        case 'twist': return t('One corner is twisted. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
-        case 'flip': return t('One edge is flipped. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
-        default: return t('Two pieces are swapped. A real cube cannot get like this by turning. Check your colours, or someone took it apart!');
-      }
-    };
-    if (problems.length) {
-      $('paint-problems').innerHTML = problems.map((p) => `<li>${text(p)}</li>`).join('');
-      return;
-    }
+    if (problems.length) { showPaintProblems(problems); return; }
     S.base = Cube.clone(S.cube);
     S.history = [];
     endPaint(true);
     msg(t('Your cube is ready! Press "Solve it step by step" and follow along.'));
+  }
+
+  // A cube read by the camera scanner (scan.js).
+  function useScan(cube) {
+    S.queue = []; S.anim = null;
+    const problems = Cube.check(cube);
+    if (!problems.length) {
+      S.cube = cube; S.base = Cube.clone(cube); S.history = [];
+      setFront('F');
+      afterChange();
+      msg(t('Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".'));
+      return;
+    }
+    startPaint();                       // Cancel goes back to the cube from before the scan
+    S.cube = cube;
+    showPaintProblems(problems);
+    msg(t('Scanned! Some colours look wrong. Tap the stickers that differ from your cube to fix them, then press "Check my cube".'));
+    afterChange();
+  }
+
+  function stopAll() {
+    stopHelp(); stopRepeat();
+    if (S.paint != null) endPaint(false);
+    msg('');
   }
 
   function paintGrey() {
@@ -796,6 +822,7 @@
   document.addEventListener('input', () => { if (S.dirty) draw(); });
   document.addEventListener('click', () => { if (S.dirty) draw(); });
 
+  window.RubikPage = { useScan, stopAll };
   buildFaceButtons();
   buildPalette();
   initCount();
