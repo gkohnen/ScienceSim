@@ -43,8 +43,13 @@
     paintBackup: null,
     help: null,
     repeat: null,
+    size: 3,                   // 3 for a 3×3, 2 for a 2×2 (corners only, centres hidden)
     dirty: true,
   };
+  const two = () => S.size === 2;
+  // A 2×2 is drawn from the 3×3 model's corners, pulled in to touch each other.
+  const shown = (c) => !two() || c.s.length === 3;
+  const posOf = (c) => (two() ? vmul(c.p, 0.5) : c.p);
 
   // ---------- Small vector helpers ----------
 
@@ -97,7 +102,7 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    const f = Math.min(w, h) * 0.135;
+    const f = Math.min(w, h) * (two() ? 0.19 : 0.135);
     const cx = w / 2, cy = h / 2 + h * 0.02;
     const view = (v) => rotF(rotF(v, 1, S.yaw), 0, S.pitch);
     const proj = (v) => { const k = f * DIST / (DIST - v[2]); return [cx + v[0] * k, cy - v[1] * k]; };
@@ -105,10 +110,10 @@
 
     const A = S.anim;
     const angle = A ? A.quarter * Math.PI / 2 * ease(Math.min(1, A.t)) : 0;
-    const items = S.cube.map((c) => {
+    const items = S.cube.filter(shown).map((c) => {
       const moving = A && c.p[A.axis] === A.layer;
       const tr = moving ? (v) => rotF(v, A.axis, angle) : (v) => v;
-      return { c, tr, z: view(tr(c.p))[2] };
+      return { c, tr, at: posOf(c), z: view(tr(posOf(c)))[2] };
     });
     items.sort((a, b) => a.z - b.z);
 
@@ -117,12 +122,12 @@
     for (const it of items) {
       for (const d of DIRS) {
         const nV = view(it.tr(d));
-        const fc = view(it.tr(vadd(it.c.p, vmul(d, 0.5))));
+        const fc = view(it.tr(vadd(it.at, vmul(d, 0.5))));
         if (dot(nV, [-fc[0], -fc[1], DIST - fc[2]]) <= 0) continue;
         const u = d[0] ? [0, 1, 0] : [1, 0, 0];
         const v = cross(d, u);
         const quad = (hs, off) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) =>
-          proj(view(it.tr(vadd(it.c.p, vmul(d, off), vmul(u, a * hs), vmul(v, b * hs))))));
+          proj(view(it.tr(vadd(it.at, vmul(d, off), vmul(u, a * hs), vmul(v, b * hs))))));
         const body = quad(0.5, 0.5);
         path(body);
         ctx.fillStyle = '#0c0e13';
@@ -142,13 +147,31 @@
         ctx.stroke();
         polys.push({ pts: body, st, cubie: it.c });
         if (S.labels && it.c.s.length === 1) {
-          const [lx, ly] = proj(view(it.tr(vadd(it.c.p, vmul(d, 0.5)))));
+          const [lx, ly] = proj(view(it.tr(vadd(it.at, vmul(d, 0.5)))));
           ctx.font = `700 ${Math.round(f * 0.42)}px system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = st.c === 1 || st.c === 0 ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.85)';
           ctx.fillText(relLetter(faceOfNormal(d)), lx, ly + 1);
         }
+      }
+    }
+
+    // A 2×2 has no centres to carry the face letters: write them in the middle of each face.
+    if (two() && S.labels) {
+      ctx.font = `700 ${Math.round(f * 0.42)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const d of DIRS) {
+        const c = view(vmul(d, 1.01)), nV = view(d);
+        if (dot(nV, [-c[0], -c[1], DIST - c[2]]) <= 0) continue;
+        const [lx, ly] = proj(c);
+        ctx.beginPath();
+        ctx.arc(lx, ly, f * 0.27, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(12,14,19,0.78)';
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillText(relLetter(faceOfNormal(d)), lx, ly + 1);
       }
     }
 
@@ -174,7 +197,7 @@
   function drawArrow(m, f, view, proj) {
     const mv = Cube.parseMove(m);
     const n = Cube.FACE_N[mv.face];
-    const c = vmul(n, 1.53);
+    const c = vmul(n, two() ? 1.03 : 1.53), rad = two() ? 0.62 : 0.95;
     const cV = view(c), nV = view(n);
     if (dot(nV, [-cV[0], -cV[1], DIST - cV[2]]) <= 0) return;   // face turned away from us
     const u = n[0] ? [0, 1, 0] : [1, 0, 0];
@@ -183,7 +206,7 @@
     const pts = [];
     for (let i = 0; i <= 40; i++) {
       const a = 2.2 + dir * i / 40 * Math.PI * 1.45;
-      pts.push(proj(view(vadd(c, vmul(u, Math.cos(a) * 0.95), vmul(v, Math.sin(a) * 0.95)))));
+      pts.push(proj(view(vadd(c, vmul(u, Math.cos(a) * rad), vmul(v, Math.sin(a) * rad)))));
     }
     const drawIt = (color, width) => {
       ctx.beginPath();
@@ -294,7 +317,7 @@
     if (S.paint != null) return;
     userTakesOver();
     S.queue = [];
-    const moves = Cube.scramble(25);
+    const moves = two() ? Cube.scramble(15, 2) : Cube.scramble(25);
     msg(t('Scramble:') + ' <code>' + moves.join(' ') + '</code>');
     enqueue(moves, { dur: S.speed ? Math.min(S.speed, 0.08) : 0 });
   }
@@ -325,6 +348,7 @@
   function tamperOp(kind, undoing) {
     if (kind === 'twist') { Cube.twistCorner(S.cube); if (undoing) Cube.twistCorner(S.cube); }
     else if (kind === 'flip') Cube.flipEdge(S.cube);
+    else if (kind === 'swapC') Cube.swapCorners(S.cube);
     else Cube.swapEdges(S.cube);
   }
 
@@ -333,7 +357,7 @@
     userTakesOver();
     tamperOp(kind, false);
     S.history.push({ type: 'tamper', kind });
-    const what = { twist: t('You twisted the top front-right corner.'), flip: t('You flipped the top front edge.'), swap: t('You swapped the top front and top right edges.') };
+    const what = { twist: t('You twisted the top front-right corner.'), flip: t('You flipped the top front edge.'), swap: t('You swapped the top front and top right edges.'), swapC: t('You swapped the two top front corners.') };
     msg(what[kind]);
     afterChange();
   }
@@ -354,8 +378,16 @@
     if (S.paint != null) return;
     if (S.repeat) stopRepeat();
     if (busy()) return;
-    if (Cube.isSolved(S.cube)) { msg(t('It is already solved! Scramble it first, or paint your own cube.')); return; }
-    const res = Cube.solve(S.cube);
+    if (Cube.isSolved(S.cube, S.size)) { msg(t('It is already solved! Scramble it first, or paint your own cube.')); return; }
+    let turned = false;
+    if (two() && !Cube.check(S.cube, 2).length && !Cube.anchored(S.cube)) {
+      // Turn the whole 2×2 so the white-blue-red corner is at the bottom back left.
+      S.cube = Cube.normalize2(S.cube);
+      S.base = Cube.clone(S.cube); S.history = [];
+      afterChange();
+      turned = true;
+    }
+    const res = Cube.solve(S.cube, S.size);
     if (res.problems) {
       msg(t('This cube can never be solved by turning: a piece was put back wrong. Press "Put it back together properly" first.'));
       return;
@@ -363,7 +395,7 @@
     const flat = [];
     res.steps.forEach((s, chunk) => s.moves.forEach((rel, i) => flat.push({ chunk, i, rel, abs: s.abs[i], front: s.front, stage: s.stage })));
     S.help = { steps: res.steps, flat, pos: 0, playing: false, wait: 0, stopAt: null };
-    msg('');
+    msg(turned ? t('First, turn the whole cube in your hands so that the white, blue and red corner is at the bottom back left, with white facing down. The screen cube did the same.') : '');
     setFront(flat[0].front);
     renderHelp();
     S.dirty = true;
@@ -422,10 +454,21 @@
     if (!H) return;
     const item = H.flat[Math.min(H.pos, H.flat.length - 1)];
     const step = H.steps[item.chunk];
-    $('help-stage').textContent = t('Step {n} of 7: {name}', { n: step.stage, name: t(STAGES[step.stage - 1]) });
+    const name = t(STAGES[step.stage - 1]);
+    $('help-stage').textContent = two()
+      ? t('Step {n} of 3: {name}', { n: { 2: 1, 6: 2, 7: 3 }[step.stage], name })
+      : t('Step {n} of 7: {name}', { n: step.stage, name });
     const fc = Cube.centerColor(S.cube, step.front);
-    $('help-hold').innerHTML = `<span class="face-dot" style="background:${PALETTE[fc]}"></span>` +
-      '<span>' + t('Hold the cube with yellow on top and {color} in front.', { color: '<strong>' + colorWord(fc) + '</strong>' }) + '</span>';
+    if (two()) {
+      // Where the white-blue-red corner (bottom, at the L and B sides) is, seen from this front.
+      const side = (abs) => relLetter(abs);
+      const where = { BL: 'back left', LB: 'back left', BR: 'back right', RB: 'back right', FR: 'front right', RF: 'front right', FL: 'front left', LF: 'front left' }[side('L') + side('B')];
+      $('help-hold').innerHTML = `<span class="face-dot" style="background:${PALETTE[Cube.HOME_COLOR.D]}"></span>` +
+        '<span>' + t('Hold the cube so that the white, blue and red corner is at the bottom {where}.', { where: '<strong>' + t(where) + '</strong>' }) + '</span>';
+    } else {
+      $('help-hold').innerHTML = `<span class="face-dot" style="background:${PALETTE[fc]}"></span>` +
+        '<span>' + t('Hold the cube with yellow on top and {color} in front.', { color: '<strong>' + colorWord(fc) + '</strong>' }) + '</span>';
+    }
     $('help-tip').textContent = t(STAGE_TIPS[step.stage - 1]);
     $('help-moves').innerHTML = step.moves.map((m, i) => {
       const cls = i < item.i || (H.pos >= H.flat.length) ? 'done' : i === item.i ? 'now' : '';
@@ -468,7 +511,9 @@
     const colors = (cs) => cs.map(colorWord).join(' + ');
     switch (p.code) {
       case 'grey': return t('There are still {n} grey stickers to paint.', { n: p.n });
-      case 'count': return t('There are {n} {color} stickers, but there should be 9.', { n: p.n, color: colorWord(p.color) });
+      case 'count': return p.per === 4
+        ? t('There are {n} {color} stickers, but there should be 4.', { n: p.n, color: colorWord(p.color) })
+        : t('There are {n} {color} stickers, but there should be 9.', { n: p.n, color: colorWord(p.color) });
       case 'badPiece': return t('A piece has colours that can never be together: {colors}.', { colors: colors(p.colors) });
       case 'duplicate': return t('Two pieces have the same colours: {colors}.', { colors: colors(p.colors) });
       case 'mirror': return t('The corner {colors} has its colours in an impossible order.', { colors: colors(p.colors) });
@@ -483,7 +528,7 @@
   }
 
   function paintDone() {
-    const problems = Cube.check(S.cube);
+    const problems = Cube.check(S.cube, S.size);
     if (problems.length) { showPaintProblems(problems); return; }
     S.base = Cube.clone(S.cube);
     S.history = [];
@@ -494,7 +539,7 @@
   // A cube read by the camera scanner (scan.js).
   function useScan(cube) {
     S.queue = []; S.anim = null;
-    const problems = Cube.check(cube);
+    const problems = Cube.check(cube, S.size);
     if (!problems.length) {
       S.cube = cube; S.base = Cube.clone(cube); S.history = [];
       setFront('F');
@@ -516,7 +561,7 @@
   }
 
   function paintGrey() {
-    for (const c of S.cube) if (c.s.length > 1) for (const s of c.s) s.c = Cube.GREY;
+    for (const c of S.cube) if (c.s.length > 1 && shown(c)) for (const s of c.s) s.c = Cube.GREY;
     afterChange();
   }
 
@@ -561,11 +606,11 @@
 
   function updatePalette() {
     const counts = [0, 0, 0, 0, 0, 0, 0];
-    for (const c of S.cube) for (const s of c.s) counts[s.c]++;
+    for (const c of S.cube) if (shown(c)) for (const s of c.s) counts[s.c]++;
     for (const b of $('palette').children) {
       const i = +b.dataset.color;
       b.setAttribute('aria-checked', String(S.paint === i));
-      b.querySelector('.cnt').textContent = i === Cube.GREY ? (counts[i] || '') : counts[i] + '/9';
+      b.querySelector('.cnt').textContent = i === Cube.GREY ? (counts[i] || '') : counts[i] + '/' + S.size * S.size;
     }
   }
 
@@ -578,7 +623,7 @@
     stopHelp();
     if (busy()) return;
     setFront('F', false);
-    const order = Cube.order(seq);
+    const order = Cube.order(seq, S.size);
     S.repeat = { seq, order, rep: 0, paused: false, acc: 0, fast: order > 12 };
     $('rep-stop').disabled = false;
     renderRepeat();
@@ -651,8 +696,8 @@
     $('history').textContent = last.length ? (moves.length > 30 ? '… ' : '') + last.join(' ') : t('No moves yet.');
 
     const painting = S.paint != null;
-    const problems = painting ? null : Cube.check(S.cube);
-    const solved = !painting && Cube.isSolved(S.cube);
+    const problems = painting ? null : Cube.check(S.cube, S.size);
+    const solved = !painting && Cube.isSolved(S.cube, S.size);
     $('r-status').textContent = painting ? t('Painting…') : solved ? t('Solved!') : problems.length ? t('Impossible!') : t('Mixed up');
 
     // Hidden rules
@@ -665,11 +710,15 @@
       const inv = Cube.invariants(S.cube);
       const ok = (b) => `<span class="${b ? 'ok' : 'bad'}">${b ? '✓' : '✗'}</span> `;
       const word = (p) => p ? t('odd') : t('even');
-      rules.innerHTML = [
-        ok(!inv.twist) + (inv.twist === 1 ? t('Corner twists: one third of a turn left over') : inv.twist === 2 ? t('Corner twists: two thirds of a turn left over') : t('Corner twists add up to whole turns')),
+      const twist = ok(!inv.twist) + (inv.twist === 1 ? t('Corner twists: one third of a turn left over') : inv.twist === 2 ? t('Corner twists: two thirds of a turn left over') : t('Corner twists add up to whole turns'));
+      rules.innerHTML = (two() ? [
+        twist,
+        ok(true) + t('No edges, so any two corners can be swapped'),
+      ] : [
+        twist,
         ok(!inv.flip) + (inv.flip ? t('One edge is flipped on its own') : t('Flipped edges come in pairs')),
         ok(inv.cornerParity === inv.edgeParity) + t('Swaps: corners {a}, edges {b}', { a: word(inv.cornerParity), b: word(inv.edgeParity) }),
-      ].map((x) => `<li>${x}</li>`).join('');
+      ]).map((x) => `<li>${x}</li>`).join('');
       const good = !problems.length;
       $('verdict').textContent = good ? t('This cube can be solved.') : t('This cube can never be solved by turning!');
       $('r-rules').innerHTML = good ? `<span class="ok-mark">✓</span> ${t('kept')}` : `✗ ${t('broken')}`;
@@ -702,6 +751,17 @@
 
   function initCount() {
     const fmt = (n) => BigInt(n).toLocaleString(Site.locale);
+    const rows2 = [
+      { math: '8 × 7 × 6 × 5 × 4 × 3 × 2 × 1', f: 40320n },
+      { math: '3 × 3 × 3 × 3 × 3 × 3 × 3', f: 2187n },
+      { math: '÷ 24', f: null, div: 24n },
+    ];
+    let total2 = 1n;
+    rows2.forEach((r, i) => {
+      total2 = r.f ? total2 * r.f : total2 / r.div;
+      const lead = r.f ? r.math + ' = ' + fmt(r.f) : r.math;
+      $('cm2-' + i).innerHTML = `${lead}<br>${t('Total so far:')} <span class="total">${fmt(total2)}</span>`;
+    });
     const rows = [
       { math: '8 × 7 × 6 × 5 × 4 × 3 × 2 × 1', f: 40320n },
       { math: '3 × 3 × 3 × 3 × 3 × 3 × 3', f: 2187n },
@@ -715,28 +775,63 @@
       const lead = r.f ? r.math + ' = ' + fmt(r.f) : r.math;
       $('cm-' + i).innerHTML = `${lead}<br>${t('Total so far:')} <span class="total">${fmt(total)}</span>`;
     });
-    $('big-number').textContent = fmt(total);
+    const N3 = total;
     const N = Number(total);
     const years = N / 31557600;
     const cube = 0.057, earth = 5.1e14;
     const depth = N * cube * cube / earth * cube;
     const lightYears = N * cube / 9.4607e15;
-    $('compare').innerHTML = [
+    const N2 = Number(total2);
+    const compare3 = [
       t('Showing one position every second would take about {y} billion years: around {k} times the age of the Universe.', { y: Site.num(years / 1e9, 0), k: Site.num(years / 13.8e9, 0) }),
       t('One real cube for every position (5.7 cm each) would cover the whole Earth in a layer {d} m deep.', { d: Site.num(depth, 0) }),
       t('Lined up in a row, those cubes would stretch {ly} light-years: far past the nearest stars.', { ly: Site.num(lightYears, 0) }),
-    ].map((x) => `<li>${x}</li>`).join('');
+    ];
+    const compare2 = [
+      t('Showing one position every second would take about {d} days, day and night.', { d: Site.num(N2 / 86400, 0) }),
+      t('One 2×2 cube for every position (5 cm each), stacked in a tower, would reach {km} km high: higher than where space begins (100 km)!', { km: Site.num(N2 * 0.05 / 1000, 0) }),
+      t('The big cube has about {k} million million times more positions.', { k: Site.num(N / N2 / 1e12, 0) }),
+    ];
 
-    const items = [...document.querySelectorAll('#count-steps li')];
-    let shown = 1;
-    const render = () => {
-      items.forEach((li, i) => li.classList.toggle('hidden', i >= shown));
-      $('count-result').hidden = shown < items.length;
-      $('count-next').disabled = shown >= items.length;
+    let count = 1;
+    const list = () => [...document.querySelectorAll(two() ? '#count-steps-2 li' : '#count-steps li')];
+    renderCount = (restart) => {
+      const items = list();
+      if (restart) count = 1;
+      $('big-number').textContent = fmt(two() ? total2 : N3);
+      $('compare').innerHTML = (two() ? compare2 : compare3).map((x) => `<li>${x}</li>`).join('');
+      items.forEach((li, i) => li.classList.toggle('hidden', i >= count));
+      $('count-result').hidden = count < items.length;
+      $('count-next').disabled = count >= items.length;
     };
-    $('count-next').addEventListener('click', () => { shown = Math.min(items.length, shown + 1); render(); });
-    $('count-all').addEventListener('click', () => { shown = items.length; render(); });
-    render();
+    $('count-next').addEventListener('click', () => { count = Math.min(list().length, count + 1); renderCount(); });
+    $('count-all').addEventListener('click', () => { count = list().length; renderCount(); });
+    renderCount();
+  }
+  let renderCount = () => {};
+
+  // ---------- 3×3 or 2×2 ----------
+
+  function setSize(n, quiet) {
+    n = n === 2 ? 2 : 3;
+    if (window.RubikScan && RubikScan.state.on) $('scan-cancel').click();
+    stopHelp(); stopRepeat();
+    if (S.paint != null) endPaint(false);
+    S.size = n;
+    document.documentElement.dataset.cube = String(n);
+    for (const b of document.querySelectorAll('[data-size]')) {
+      const on = +b.dataset.size === n;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+    try { localStorage.setItem('rub.size', String(n)); } catch (e) { /* private mode */ }
+    S.queue = []; S.anim = null;
+    S.cube = Cube.solved(); S.base = Cube.solved(); S.history = [];
+    setFront('F');
+    if (!quiet) msg('');
+    $('rep-out').textContent = '';
+    renderCount(true);
+    afterChange();
   }
 
   // Pointer: drag to turn the view, click to paint.
@@ -800,6 +895,8 @@
   $('t-twist').addEventListener('click', () => tamper('twist'));
   $('t-flip').addEventListener('click', () => tamper('flip'));
   $('t-swap').addEventListener('click', () => tamper('swap'));
+  $('t-swapc').addEventListener('click', () => tamper('swapC'));
+  for (const b of document.querySelectorAll('[data-size]')) b.addEventListener('click', () => { if (+b.dataset.size !== S.size) setSize(+b.dataset.size); });
   $('repair').addEventListener('click', repair);
   $('rep-preset').addEventListener('change', (e) => {
     if (e.target.value) $('rep-seq').value = e.target.value;
@@ -822,10 +919,13 @@
   document.addEventListener('input', () => { if (S.dirty) draw(); });
   document.addEventListener('click', () => { if (S.dirty) draw(); });
 
-  window.RubikPage = { useScan, stopAll };
+  window.RubikPage = { useScan, stopAll, size: () => S.size, setSize };
   buildFaceButtons();
   buildPalette();
   initCount();
-  afterChange();
+  let start = 3;
+  const q = new URLSearchParams(location.search).get('cube');
+  try { start = q ? +q : +(localStorage.getItem('rub.size') || 3); } catch (e) { /* private mode */ }
+  setSize(start, true);
   requestAnimationFrame(frame);
 })();

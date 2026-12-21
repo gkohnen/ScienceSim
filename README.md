@@ -10,7 +10,7 @@ Interactive physics simulations for kids. Plain HTML, CSS and JavaScript: no bui
 - **Seasons & day length** (`sims/seasons/`): Earth's orbit and tilt, a day/night globe with continents, and a day-length chart for any latitude.
 - **The Moon** (`sims/moon/`): phases on any date, and why we always see the same side.
 - **The solar system** (`sims/solar-system/`): the planets and Pluto in 3D at their real positions and speeds, with zoom and tilt, and your age on each.
-- **The Rubik's cube** (`sims/rubiks-cube/`): a 3D cube to turn, the count of its 43 quintillion positions, its hidden rules ("conservation laws"), a repeat-until-it-comes-back experiment, and a step-by-step helper that solves any cube with the beginner's method. You can scan a real cube with the camera (`scan.js`, all in the browser: the video is never recorded or sent) or paint in its colours by hand.
+- **The Rubik's cube** (`sims/rubiks-cube/`): a 3D cube to turn, the count of its 43 quintillion positions, its hidden rules ("conservation laws"), a repeat-until-it-comes-back experiment, and a step-by-step helper that solves any cube with the beginner's method. You can scan a real cube with the camera (`scan.js`, all in the browser: the video is never recorded or sent) or paint in its colours by hand. A 3×3 / 2×2 switch turns it into a 2×2 (corners only, held by its white-blue-red corner), with its own solver, scanner, counting (3 674 160 positions) and method.
 
 Shared code lives in `assets/js/`:
 

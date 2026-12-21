@@ -111,13 +111,14 @@
     return out.map(({ face, q }) => face + (q === 1 ? '' : q === 2 ? '2' : "'"));
   }
 
-  function scramble(n = 25) {
-    const faces = 'UDLRFB';
+  // A 2×2 scramble only turns U, R and F, so the bottom-back-left corner stays put.
+  function scramble(n = 25, size = 3) {
+    const faces = size === 2 ? 'URF' : 'UDLRFB';
     const axisOf = { U: 1, D: 1, L: 0, R: 0, F: 2, B: 2 };
     const out = [];
     let last = null, prev = null;
     while (out.length < n) {
-      const f = faces[Math.floor(Math.random() * 6)];
+      const f = faces[Math.floor(Math.random() * faces.length)];
       if (f === last) continue;
       if (last && prev && axisOf[f] === axisOf[last] && axisOf[f] === axisOf[prev]) continue;
       out.push(f + ['', "'", '2'][Math.floor(Math.random() * 3)]);
@@ -138,10 +139,25 @@
     return m;
   }
 
-  function isSolved(st) {
+  // Solved = every face one colour. A 2×2 has only corners (and may be solved while held
+  // another way round); a 3×3 is checked against its centres.
+  function isSolved(st, size = 3) {
+    if (size === 2) {
+      const face = {};
+      for (const c of st) if (c.s.length === 3) for (const t of c.s) {
+        const k = key(t.n);
+        if (face[k] == null) face[k] = t.c; else if (face[k] !== t.c) return false;
+      }
+      return true;
+    }
     const cc = {};
     for (const f in FACE_N) cc[key(FACE_N[f])] = centerColor(st, f);
     return st.every((c) => c.s.every((t) => t.c === cc[key(t.n)]));
+  }
+
+  // Corners in their home spots, matching the (hidden, for a 2×2) centres.
+  function cornersHome(st) {
+    return st.every((c) => c.s.length !== 3 || c.s.every((t) => t.c === stickerAt(at(st, t.n), t.n).c));
   }
 
   // A text fingerprint of every sticker, for "is this the same position?".
@@ -222,16 +238,19 @@
   }
 
   // Checks a (possibly hand-painted) cube. Returns a list of problems; empty means solvable.
-  function check(st) {
+  // A 2×2 is checked on its corners only: it has no edges, so swaps are always allowed.
+  function check(st, size = 3) {
     const problems = [];
     const counts = [0, 0, 0, 0, 0, 0, 0];
-    for (const c of st) for (const t of c.s) counts[t.c]++;
+    const pieces = size === 2 ? st.filter((c) => c.s.length === 3) : st;
+    const per = size === 2 ? 4 : 9;
+    for (const c of pieces) for (const t of c.s) counts[t.c]++;
     if (counts[GREY]) problems.push({ code: 'grey', n: counts[GREY] });
-    else for (let i = 0; i < 6; i++) if (counts[i] !== 9) problems.push({ code: 'count', color: i, n: counts[i] });
+    else for (let i = 0; i < 6; i++) if (counts[i] !== per) problems.push({ code: 'count', color: i, n: counts[i], per });
     if (problems.length) return problems;
     const cf = colorFaces(st);
     const seen = new Set();
-    for (const c of st) {
+    for (const c of pieces) {
       if (c.s.length < 2) continue;
       const colors = c.s.map((t) => t.c);
       const h = homeOf(c, cf);
@@ -243,6 +262,7 @@
     if (problems.length) return problems;
     const inv = invariants(st);
     if (inv.twist) problems.push({ code: 'twist' });
+    if (size === 2) return problems;
     if (inv.flip) problems.push({ code: 'flip' });
     if (inv.cornerParity !== inv.edgeParity) problems.push({ code: 'parity' });
     return problems;
@@ -267,12 +287,44 @@
     [side(a).c, side(b).c] = [side(b).c, side(a).c];
   }
 
+  // Swap two top corners (keeping which colour faces up). Impossible on a 3×3, fine on a 2×2.
+  function swapCorners(st, p1 = [1, 1, 1], p2 = [-1, 1, 1]) {
+    const a = at(st, p1), b = at(st, p2);
+    const up = (c) => c.s.find((t) => t.n[1] === 1).c;
+    const ring = (c) => { const n0 = [0, c.p[1], 0], n1 = nextAround(c.p, n0); return [stickerAt(c, n0), stickerAt(c, n1), stickerAt(c, nextAround(c.p, n1))]; };
+    const ca = ring(a).map((t) => t.c), cb = ring(b).map((t) => t.c);
+    ring(a).forEach((t, i) => { t.c = cb[i]; });
+    ring(b).forEach((t, i) => { t.c = ca[i]; });
+    return up;
+  }
+
+  // 2×2: turn the whole cube (corners only) so the white-blue-red corner sits at the
+  // bottom back left with white facing down. Returns a new state.
+  const ANCHOR = [-1, -1, -1];
+  function anchored(st) {
+    const c = at(st, ANCHOR);
+    return c.s.every((t) => t.c === stickerAt(at(st, t.n), t.n).c);
+  }
+  function normalize2(st) {
+    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let z = 0; z < 4; z++) {
+      const s2 = clone(st);
+      for (const c of s2) {
+        if (c.s.length !== 3) continue;
+        const r = (v) => rot(rot(rot(v, 0, a), 1, b), 2, z);
+        c.p = r(c.p);
+        for (const t of c.s) t.n = r(t.n);
+      }
+      if (anchored(s2)) return s2;
+    }
+    return clone(st);
+  }
+
   // How many times must a sequence be repeated to come back to the start?
-  function order(moves, limit = 5000) {
+  function order(moves, size = 3, limit = 5000) {
     const st = solved();
     for (let n = 1; n <= limit; n++) {
       apply(st, moves);
-      if (isSolved(st)) return n;
+      if (size === 2 ? cornersHome(st) : isSolved(st)) return n;
     }
     return null;
   }
@@ -294,9 +346,13 @@
     twist: "R' D' R D",
   };
 
-  function solve(start) {
-    const problems = check(start);
+  // size 2: the same corner steps (2, 6 and 7) on a cube with no edges, held by its
+  // white-blue-red corner (call normalize2 first).
+  function solve(start, size = 3) {
+    const problems = check(start, size);
     if (problems.length) return { problems };
+    if (size === 2 && !anchored(start)) return { problems: [{ code: 'anchor' }] };
+    const two = size === 2;
     const st = clone(start);
     const cf = colorFaces(st);
     const col = (f) => centerColor(st, f);
@@ -331,7 +387,7 @@
 
     // 1. White cross
     stage = 1;
-    for (const C of SIDES) {
+    for (const C of two ? [] : SIDES) {
       const cc = col(C), cN = FACE_N[C];
       const ok = () => { const e = find([W, cc]); return eq(e.p, add(FACE_N.D, cN)) && eq(nOf(e, W), FACE_N.D); };
       if (ok()) continue;
@@ -357,6 +413,7 @@
       for (let n = 0; !ok(); n++) { if (n > 6) fail('corners'); run(A, ALG.corner); }
     }
 
+    if (!two) {
     // 3. Middle layer
     stage = 3;
     const midOk = (A) => {
@@ -418,8 +475,25 @@
       run(pick, ALG.yellowEdges);
     }
 
+    }
+
     // 6. Yellow corners in the right places
     stage = 6;
+    if (two) {
+      // No edges: first turn the top so the corners can be sorted by 3-cycles (even swaps).
+      let pick = 0, most = -1;
+      for (let k = 0; k < 4; k++) {
+        const s2 = clone(st);
+        for (let i = 0; i < k; i++) turn(s2, 'U', 1);
+        if (invariants(s2).cornerParity) continue;
+        const n = SIDES.filter((f) => {
+          const c = at(s2, add(FACE_N.U, FACE_N[f], FACE_N[RIGHT_OF[f]]));
+          return [Y, col(f), col(RIGHT_OF[f])].every((x) => c.s.some((t) => t.c === x));
+        }).length;
+        if (n > most) { most = n; pick = k; }
+      }
+      if (pick) { for (let i = 0; i < pick; i++) turn(st, 'U', 1); record('F', [['', 'U', 'U2', "U'"][pick]]); }
+    }
     const placed = (f) => {
       const c = at(st, add(FACE_N.U, FACE_N[f], FACE_N[RIGHT_OF[f]]));
       return [Y, col(f), col(RIGHT_OF[f])].every((x) => c.s.some((t) => t.c === x));
@@ -441,7 +515,7 @@
       alignU('F', () => !yellowUp(UFR));
       for (let n = 0; !yellowUp(UFR); n++) { if (n > 6) fail('turning corners'); run('F', ALG.twist); }
     }
-    if (!alignU('F', () => isSolved(st))) fail('last turn');
+    if (!alignU('F', () => (two ? cornersHome(st) : isSolved(st)))) fail('last turn');
 
     // Tidy up: top-only turns join the next step, and neighbouring turns merge.
     const tidy = [];
@@ -459,6 +533,6 @@
     COLOR_NAMES, GREY, FACE_N, HOME_COLOR, SIDES, VIEW, ALG,
     solved, clone, rot, turn, apply, parseMove, parseSeq, moveAxis, invertMove, toAbs, simplify, scramble,
     at, stickerAt, centerColor, isSolved, serialize, invariants, check,
-    twistCorner, flipEdge, swapEdges, order, solve,
+    twistCorner, flipEdge, swapEdges, swapCorners, normalize2, anchored, cornersHome, ANCHOR, order, solve,
   };
 })();

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-cube="3">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,6 +28,13 @@
 
     <div class="sim">
       <div>
+        <div class="size-pick">
+          <span class="size-label" data-i18n="Which cube do you have?">Which cube do you have?</span>
+          <div class="seg" role="group" aria-label="Cube size" data-i18n-attr="aria-label:Cube size">
+            <button class="btn small active" data-size="3" aria-pressed="true">3×3</button>
+            <button class="btn small" data-size="2" aria-pressed="false">2×2</button>
+          </div>
+        </div>
         <div class="stage">
           <div class="canvas-wrap">
             <canvas id="scene" data-i18n-attr="aria-label:rub.canvasAria" aria-label="A 3D Rubik's cube that you can turn"></canvas>
@@ -132,8 +139,9 @@
           <p class="hint" data-i18n="rub.apartHint">Pretend you popped pieces out and put them back wrong. Can the cube still be solved?</p>
           <div class="buttons">
             <button class="btn" id="t-twist" data-i18n="Twist a corner">Twist a corner</button>
-            <button class="btn" id="t-flip" data-i18n="Flip an edge">Flip an edge</button>
-            <button class="btn" id="t-swap" data-i18n="Swap two edges">Swap two edges</button>
+            <button class="btn" id="t-flip" data-only="3" data-i18n="Flip an edge">Flip an edge</button>
+            <button class="btn" id="t-swap" data-only="3" data-i18n="Swap two edges">Swap two edges</button>
+            <button class="btn" id="t-swapc" data-i18n="Swap two corners">Swap two corners</button>
           </div>
           <ul class="rules" id="rules"></ul>
           <p class="verdict" id="verdict"></p>
@@ -169,12 +177,17 @@
     <section class="panel wide-panel" id="count">
       <h2 data-i18n="How many ways can it be mixed up?">How many ways can it be mixed up?</h2>
       <p data-i18n="rub.count.intro">Let's count! Imagine taking the cube apart and putting the pieces back in every way that a real cube allows.</p>
-      <ol class="count-steps" id="count-steps">
+      <ol class="count-steps" id="count-steps" data-only="3">
         <li><div class="count-text" data-i18n="rub.count.s1">Put the 8 <strong>corners</strong> in the 8 corner spots. The first has 8 choices, the next 7, then 6…</div><div class="count-math" id="cm-0"></div></li>
         <li><div class="count-text" data-i18n="rub.count.s2">Each corner can be <strong>turned</strong> 3 ways. But when 7 corners are turned, the last one has no choice left (hidden rule 1).</div><div class="count-math" id="cm-1"></div></li>
         <li><div class="count-text" data-i18n="rub.count.s3">Put the 12 <strong>edges</strong> in the 12 edge spots: 12 choices, then 11, then 10…</div><div class="count-math" id="cm-2"></div></li>
         <li><div class="count-text" data-i18n="rub.count.s4">Each edge can be <strong>flipped</strong> 2 ways. Again, the last one has no choice (hidden rule 2).</div><div class="count-math" id="cm-3"></div></li>
         <li><div class="count-text" data-i18n="rub.count.s5">You can never swap just two pieces: corner swaps and edge swaps always go together (hidden rule 3). That leaves <strong>half</strong>.</div><div class="count-math" id="cm-4"></div></li>
+      </ol>
+      <ol class="count-steps" id="count-steps-2" data-only="2">
+        <li><div class="count-text" data-i18n="rub.count.s1">Put the 8 <strong>corners</strong> in the 8 corner spots. The first has 8 choices, the next 7, then 6…</div><div class="count-math" id="cm2-0"></div></li>
+        <li><div class="count-text" data-i18n="rub.count.s2">Each corner can be <strong>turned</strong> 3 ways. But when 7 corners are turned, the last one has no choice left (hidden rule 1).</div><div class="count-math" id="cm2-1"></div></li>
+        <li><div class="count-text" data-i18n="rub.count2.s3">A 2×2 has no centres to say which way is up. Turning the whole cube in your hands is not a new position, and there are <strong>24</strong> ways to hold it. So divide by 24.</div><div class="count-math" id="cm2-2"></div></li>
       </ol>
       <div class="buttons">
         <button class="btn primary" id="count-next" data-i18n="Next step">Next step</button>
@@ -182,12 +195,13 @@
       </div>
       <div class="count-result" id="count-result" hidden>
         <div class="big-number" id="big-number"></div>
-        <p class="big-words" data-i18n="rub.count.words">That's about <strong>43 quintillion</strong>: 43 billion billion!</p>
+        <p class="big-words" data-only="2" data-i18n="rub.count2.words">That's about <strong>3.7 million</strong>. A lot, but a computer can try them all in a second!</p>
+        <p class="big-words" data-only="3" data-i18n="rub.count.words">That's about <strong>43 quintillion</strong>: 43 billion billion!</p>
         <ul class="compare" id="compare"></ul>
       </div>
     </section>
 
-    <section class="panel wide-panel" id="method">
+    <section class="panel wide-panel" id="method" data-only="3">
       <h2 data-i18n="Learn to solve it: the beginner's method">Learn to solve it: the beginner's method</h2>
       <p data-i18n="rub.method.intro">Always hold the cube with <strong>yellow on top</strong>. Solve the white bottom first, then the middle, then the yellow top. Each step has a short recipe of moves (an <em>algorithm</em>). Press <em>Try it</em> to see what a recipe does.</p>
       <ol class="method-steps">
@@ -229,10 +243,37 @@
       </ol>
     </section>
 
+    <section class="panel wide-panel" id="method2" data-only="2">
+      <h2 data-i18n="Learn to solve the 2×2">Learn to solve the 2×2</h2>
+      <p data-i18n="rub.m2x2.intro">A 2×2 is a big cube with only its 8 corners. It uses the corner steps of the big cube's method: white corners, then yellow corners. Press <em>Try it</em> to see what a recipe does.</p>
+      <ol class="method-steps">
+        <li>
+          <h3 data-i18n="Hold it the right way">Hold it the right way</h3>
+          <p data-i18n="rub.m2x2.1">There are no centres, so you choose one corner to build around. Find the corner with <strong>white, blue and red</strong>. Hold it at the bottom back left, with white facing down. Now yellow belongs on top and green in front.</p>
+        </li>
+        <li>
+          <h3 data-i18n="White corners">White corners</h3>
+          <p data-i18n="rub.m2x2.2">Put a white corner in the top layer, just above its spot at the front right: its side colours must match the bottom pieces next to that spot. Repeat <code>R U R' U'</code> until it drops in the right way round (up to 5 times).</p>
+          <button class="btn small" data-alg="R U R' U'" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Yellow corners in place">Yellow corners in place</h3>
+          <p data-i18n="rub.m2x2.3">Turn the top until exactly one corner (or all four) is in its right spot: its colours match the pieces below it, even if it is twisted. Hold that corner at the front right and do <code>U R U' L' U R' U' L</code> until all four are in place. If no turn of the top gives one or four, do the recipe once and look again.</p>
+          <button class="btn small" data-alg="U R U' L' U R' U' L" data-i18n="Try it">Try it</button>
+        </li>
+        <li>
+          <h3 data-i18n="Turn the yellow corners">Turn the yellow corners</h3>
+          <p data-i18n="rub.m7">Hold the cube still. Repeat <code>R' D' R D</code> until the front-right corner shows yellow on top. Then turn only the top to bring the next corner there. The bottom gets messy, but don't worry: it comes back at the very end!</p>
+          <button class="btn small" data-alg="R' D' R D" data-i18n="Try it">Try it</button>
+        </li>
+      </ol>
+    </section>
+
     <section class="learn">
       <div class="panel">
         <h2 data-i18n="What's going on?">What's going on?</h2>
         <p data-i18n="rub.learn.p1">The cube is made of 26 small pieces. The 6 <strong>centres</strong> never move, so they tell you the colour of each face. There are 12 <strong>edges</strong> with 2 colours and 8 <strong>corners</strong> with 3 colours. A turn only moves pieces around: a corner stays a corner and an edge stays an edge.</p>
+        <p data-only="2" data-i18n="rub.learn.p2x2">A <strong>2×2</strong> is like the big cube with only its 8 corners: no edges and no centres. With no centres, nothing tells you which colour goes where, so you pick one corner and build around it. And because there are no edges, you can swap two corners and still solve it!</p>
         <p data-i18n="rub.learn.p2">Each face has a letter:</p>
         <ul>
           <li data-i18n="rub.learn.l1"><strong>U</strong> up, <strong>D</strong> down, <strong>F</strong> front, <strong>B</strong> back, <strong>L</strong> left, <strong>R</strong> right.</li>

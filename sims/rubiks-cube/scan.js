@@ -1,6 +1,7 @@
 // Camera scanner for the Rubik's cube page. The player shows the six faces to the camera
-// one by one; we read 9 colours per face, sort all 54 stickers into the six colours
-// (9 each, calibrated on the centre stickers), and hand the cube to rubik.js.
+// one by one; we read 9 colours per face (4 on a 2×2), sort all the stickers into the six
+// colours (the same number each), calibrated on stickers we already know: the centres of a
+// 3×3, or the white-blue-red corner a 2×2 is held by. Then rubik.js gets the cube.
 // The video never leaves the device: nothing is recorded, saved or sent.
 (() => {
   'use strict';
@@ -28,6 +29,35 @@
       text: 'Now tip it the other way: <strong>white</strong> faces the camera, with green at the top.' },
   ];
 
+  // The same turns for a 2×2, held by its white-blue-red corner (no centres to name faces).
+  const TEXT2 = [
+    'Hold the corner with <strong>white, blue and red</strong> at the bottom back left, with white facing down. Show the front to the camera.',
+    'Turn the whole cube a quarter turn to the left: now its right side faces the camera. Keep the same side on top.',
+    'Turn it a quarter turn to the left again: the back faces the camera. The white, blue and red corner is at the bottom right.',
+    'And once more to the left. The white, blue and red corner is at the bottom left.',
+    'Turn back to the start, then tip the top towards the camera: the top faces the camera.',
+    'Now tip it the other way: the bottom faces the camera. The white, blue and red corner is at the bottom left.',
+  ];
+  const grid = () => (window.RubikPage ? RubikPage.size() : 3);
+  // Cube position of a cell of a scan step (cells row by row from the picture's top left).
+  function cellPos(s, cell, N) {
+    const r = Math.floor(cell / N), c = cell % N;
+    const off = (k) => (N === 3 ? k - 1 : 2 * k - 1);
+    return [0, 1, 2].map((a) => s.n[a] + s.right[a] * off(c) - s.up[a] * off(r));
+  }
+  // Stickers whose colour we know before looking: 3×3 centres, the 2×2's anchor corner.
+  function knownCells(N) {
+    const out = [];
+    STEPS.forEach((s, i) => {
+      for (let cell = 0; cell < N * N; cell++) {
+        const p = cellPos(s, cell, N);
+        const known = N === 3 ? cell === 4 : p.every((v, a) => v === Cube.ANCHOR[a]);
+        if (known) out.push({ i, cell, color: s.color });
+      }
+    });
+    return out;
+  }
+
   const SIZE = 360;          // the square crop of the camera picture we work on, in pixels
   const GUIDE = 0.62;        // guide square, as a share of the crop
   const REACH = 0.09;        // how far (share of the crop) the face may sit from the guide's centre
@@ -39,14 +69,14 @@
 
   // How much a pose looks like a 3×3 face: nine even squares with dark gaps between them.
   // Lower is better; Infinity if the grid falls outside the picture.
-  function poseScore(d, size, p) {
-    const cell = p.side / 3, co = Math.cos(p.ang), si = Math.sin(p.ang);
+  function poseScore(d, size, p, N = 3) {
+    const cell = p.side / N, co = Math.cos(p.ang), si = Math.sin(p.ang), h = (N - 1) / 2;
     const at = (u, v) => {
       const x = Math.round(p.cx + co * u - si * v), y = Math.round(p.cy + si * u + co * v);
       return x < 0 || y < 0 || x >= size || y >= size ? -1 : (y * size + x) * 4;
     };
     let patchLum = 0, patchStd = 0;
-    for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) {
+    for (let r = -h; r <= h; r++) for (let c = -h; c <= h; c++) {
       let s0 = 0, s1 = 0, s2 = 0, q = 0, n = 0;
       for (let a = -1.5; a <= 1.5; a++) for (let b = -1.5; b <= 1.5; b++) {
         const i = at((c + a * 0.14) * cell, (r + b * 0.14) * cell);
@@ -60,7 +90,9 @@
       patchStd += Math.sqrt(Math.max(0, q / n - m0 * m0 - m1 * m1 - m2 * m2) / 3);
     }
     let lineLum = 0, ln = 0;
-    for (const k of [-1.47, -0.5, 0.5, 1.47]) for (let t = -1.3; t <= 1.31; t += 0.325) {
+    const lines = N === 3 ? [-1.47, -0.5, 0.5, 1.47] : [-0.98, 0, 0.98];
+    const reach = N / 2 - 0.2;
+    for (const k of lines) for (let t = -reach; t <= reach + 0.01; t += reach / 4) {
       for (const [u, v] of [[k, t], [t, k]]) {
         const i = at(u * cell, v * cell);
         if (i < 0) return Infinity;
@@ -68,7 +100,7 @@
         ln++;
       }
     }
-    return (lineLum / ln + 0.8 * patchStd / 9) / (patchLum / 9 + 10);
+    return (lineLum / ln + 0.8 * patchStd / (N * N)) / (patchLum / (N * N) + 10);
   }
 
   // Finds the face: a coarse search over position, size and tilt, then the best few
@@ -97,7 +129,7 @@
     return out;
   }
 
-  function locate(d, size = SIZE) {
+  function locate(d, size = SIZE, N = grid()) {
     const soft = blur(d, size, Math.round(size / 90));
     const cands = [];
     // Stay near the guide square, so the grid can never slip a whole row off the face.
@@ -106,20 +138,20 @@
     for (let a = -28; a <= 28; a += 4) for (let f = 0.46; f <= 0.8; f += 0.04)
       for (let dx = -REACH; dx <= REACH + 1e-9; dx += REACH / 4) for (let dy = -REACH; dy <= REACH + 1e-9; dy += REACH / 4) {
         const p = { cx: size * (0.5 + dx), cy: size * (0.5 + dy), side: size * f, ang: a * Math.PI / 180 };
-        p.score = poseScore(soft, size, p);
+        p.score = poseScore(soft, size, p, N);
         if (p.score < Infinity) cands.push(p);
       }
     cands.sort((a, b) => a.score - b.score);
     // Small steps downhill: first on the blurred picture, then on the sharp one.
     const climb = (img, start, first) => {
-      let p = { ...start, score: poseScore(img, size, start) };
+      let p = { ...start, score: poseScore(img, size, start, N) };
       const step = { cx: size * first, cy: size * first, side: size * first, ang: first * 100 * Math.PI / 180 };
       for (let iter = 0; iter < 80; iter++) {
         let moved = false;
         for (const k of ['cx', 'cy', 'side', 'ang']) for (const sgn of [-1, 1]) {
           const q = { ...p, [k]: p[k] + sgn * step[k] };
           if (!inside(q)) continue;
-          q.score = poseScore(img, size, q);
+          q.score = poseScore(img, size, q, N);
           if (q.score < p.score) { p = q; moved = true; }
         }
         if (!moved) {
@@ -130,7 +162,7 @@
       return p;
     };
     let best = { ...guidePose(size) };
-    best.score = poseScore(d, size, best);
+    best.score = poseScore(d, size, best, N);
     for (const start of [guidePose(size), ...cands.slice(0, 16)]) {
       const p = climb(d, climb(soft, start, 0.03), 0.01);
       if (p.score < best.score) best = p;
@@ -141,13 +173,13 @@
   // Reads the 9 sticker colours of a face at a pose (found with locate() if not given).
   // Returns [r, g, b] for each cell, row by row from the top left of the picture.
   const SAMPLE = { half: 0.25, lo: 0.15, hi: 0.6 };  // patch size; keep the pixels between the darkest 15 % and the brightest 40 %
-  function sampleFace(data, size = SIZE, pose = null, opt = SAMPLE) {
-    const p = pose || locate(data, size);
-    const cell = p.side / 3, co = Math.cos(p.ang), si = Math.sin(p.ang);
+  function sampleFace(data, size = SIZE, pose = null, opt = SAMPLE, N = grid()) {
+    const p = pose || locate(data, size, N);
+    const cell = p.side / N, co = Math.cos(p.ang), si = Math.sin(p.ang), h = (N - 1) / 2;
     const half = Math.max(2, Math.round(cell * opt.half));
     const out = [];
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-      const u0 = (c - 1) * cell, v0 = (r - 1) * cell;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const u0 = (c - h) * cell, v0 = (r - h) * cell;
       const px = [];
       for (let v = -half; v <= half; v++) for (let u = -half; u <= half; u++) {
         const x = Math.round(p.cx + co * (u0 + u) - si * (v0 + v)), y = Math.round(p.cy + si * (u0 + u) + co * (v0 + v));
@@ -195,6 +227,8 @@
     return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
   }
 
+  const hex = (h) => h.match(/\w\w/g).map((x) => parseInt(x, 16));
+
   // Lightness counts less than colour: shadows and lamps change it a lot.
   const dist = (p, q) => Math.sqrt(0.3 * (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2);
 
@@ -230,39 +264,75 @@
   }
 
   // faces[i][cell] = [r, g, b] for the 6 scan steps → colour index for every sticker.
-  // Each colour gets exactly 9 stickers, matched to the centres seen in the same light.
-  function classify(faces) {
-    const w = faces[5][4];                                   // the white centre balances the light
+  // Each colour gets exactly N×N stickers, matched to the known stickers seen in the same light.
+  function classify(faces, N = grid()) {
+    const known = knownCells(N);
+    const isKnown = (i, cell) => known.find((k) => k.i === i && k.cell === cell);
+    const kw = known.find((k) => k.color === 1);                 // a white sticker balances the light
+    const w = faces[kw.i][kw.cell];
     const gain = w.map((c) => Math.max(0.4, Math.min(4, 235 / Math.max(1, c))));
-    const L = faces.map((f) => f.map((rgb) => lab(rgb.map((c, k) => Math.min(255, c * gain[k])))));
-    const centre = [];
-    STEPS.forEach((s, i) => { centre[s.color] = L[i][4]; });
-    let refs = centre.slice();
+    const bal = faces.map((f) => f.map((rgb) => rgb.map((c, k) => Math.min(255, c * gain[k]))));
+    const L = bal.map((f) => f.map(lab));
     const items = [];
-    faces.forEach((f, i) => f.forEach((_, cell) => { if (cell !== 4) items.push({ i, cell, lab: L[i][cell] }); }));
-    let assign = null;
-    for (let iter = 0; iter < 3; iter++) {
-      const cost = items.map((it) => {
-        const row = [];
-        for (let k = 0; k < 6; k++) { const d = dist(it.lab, refs[k]); for (let s = 0; s < 8; s++) row.push(d); }
-        return row;
-      });
-      assign = hungarian(cost).map((j) => Math.floor(j / 8));
-      refs = refs.map((_, k) => {
-        const pts = items.filter((_, x) => assign[x] === k).map((it) => it.lab).concat([centre[k]]);
-        return [0, 1, 2].map((d) => pts.reduce((s, p) => s + p[d], 0) / pts.length);
-      });
+    faces.forEach((f, i) => f.forEach((_, cell) => { if (!isKnown(i, cell)) items.push({ i, cell, lab: L[i][cell] }); }));
+    const mean = (pts) => [0, 1, 2].map((d) => pts.reduce((s, p) => s + p[d], 0) / pts.length);
+    const seen = (k) => known.filter((x) => x.color === k).map((x) => L[x.i][x.cell]);
+    // Starting guesses: the known stickers. For colours with none (2×2) we try a few
+    // guesses: by hue, the usual sticker colours, and the stickers least like the others.
+    const unknown = [0, 1, 2, 3, 4, 5].filter((k) => !seen(k).length);
+    const base = [0, 1, 2, 3, 4, 5].map((k) => (seen(k).length ? mean(seen(k)) : null));
+    const starts = [];
+    if (!unknown.length) starts.push(base);
+    else {
+      starts.push(base.map((r, k) => {
+        if (r) return r;
+        const guess = items.filter((it) => quickClass(bal[it.i][it.cell]) === k).map((it) => it.lab);
+        return guess.length ? mean(guess) : lab(hex(PALETTE[k]));
+      }));
+      starts.push(base.map((r, k) => r || lab(hex(PALETTE[k]))));
+      const far = base.slice();
+      for (const k of unknown) {
+        let best = null, bd = -1;
+        for (const it of items) {
+          const d = Math.min(...far.filter(Boolean).map((r) => dist(it.lab, r)));
+          if (d > bd) { bd = d; best = it.lab; }
+        }
+        far[k] = best;
+      }
+      // the far-away stickers are named by their nearest usual colour
+      const pal = unknown.map((k) => lab(hex(PALETTE[k])));
+      const picks = unknown.map((k) => far[k]);
+      const order = hungarian(picks.map((q) => pal.map((r) => dist(q, r))));
+      const far2 = base.slice();
+      picks.forEach((q, x) => { far2[unknown[order[x]]] = q; });
+      starts.push(far2.map((r, k) => r || lab(hex(PALETTE[k]))));
     }
-    const out = faces.map((f, i) => f.map((_, cell) => (cell === 4 ? STEPS[i].color : null)));
-    items.forEach((it, x) => { out[it.i][it.cell] = assign[x]; });
-    return repair(out, items.map((it, x) => ({ i: it.i, cell: it.cell, d: refs.map((r) => dist(it.lab, r)) })));
+    const slots = [0, 1, 2, 3, 4, 5].map((k) => N * N - seen(k).length);
+    const owner = [];
+    slots.forEach((n, k) => { for (let s = 0; s < n; s++) owner.push(k); });
+    const runs = starts.map((refs0) => {
+      let refs = refs0, assign = null;
+      for (let iter = 0; iter < 4; iter++) {
+        const cost = items.map((it) => owner.map((k) => dist(it.lab, refs[k])));
+        assign = hungarian(cost).map((j) => owner[j]);
+        refs = refs.map((_, k) => mean(items.filter((_, x) => assign[x] === k).map((it) => it.lab).concat(seen(k))));
+      }
+      const spread = items.reduce((sum, it, x) => sum + dist(it.lab, refs[assign[x]]), 0);
+      const out = faces.map((f, i) => f.map((_, cell) => { const k = isKnown(i, cell); return k ? k.color : null; }));
+      items.forEach((it, x) => { out[it.i][it.cell] = assign[x]; });
+      return { out, refs, spread, ok: Cube.check(buildCube(out, N), N).length === 0 };
+    });
+    // Prefer a real cube; then the tightest groups of colours.
+    runs.sort((a, b) => (b.ok - a.ok) || (a.spread - b.spread));
+    const { out, refs } = runs[0];
+    return repair(out, items.map((it) => ({ i: it.i, cell: it.cell, d: refs.map((r) => dist(it.lab, r)) })), N);
   }
 
   // If the colours make an impossible cube, a few stickers were probably mixed up (in dim
   // light, red and orange or white and yellow can look alike). Try swapping the stickers we
   // were least sure about, cheapest first, and keep the first change that gives a real cube.
-  function repair(colours, stickers) {
-    const valid = (cols) => Cube.check(buildCube(cols)).length === 0;
+  function repair(colours, stickers, N = 3) {
+    const valid = (cols) => Cube.check(buildCube(cols, N), N).length === 0;
     if (valid(colours)) return colours;
     const col = (s) => colours[s.i][s.cell];
     const margin = (s) => { const own = s.d[col(s)]; return Math.min(...s.d.filter((_, k) => k !== col(s))) - own; };
@@ -301,14 +371,11 @@
   }
 
   // Colours per scan step → a cube for rubik.js.
-  function buildCube(colours) {
+  // (A 2×2 fills only the corners; the hidden centres keep the colours of the way it is held.)
+  function buildCube(colours, N = grid()) {
     const st = Cube.solved();
-    const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
     STEPS.forEach((s, i) => {
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-        const p = add(add(s.n, s.right, c - 1), s.up, 1 - r);
-        Cube.stickerAt(Cube.at(st, p), s.n).c = colours[i][r * 3 + c];
-      }
+      for (let cell = 0; cell < N * N; cell++) Cube.stickerAt(Cube.at(st, cellPos(s, cell, N)), s.n).c = colours[i][cell];
     });
     return st;
   }
@@ -332,6 +399,7 @@
     window.RubikPage.stopAll();
     scan.on = true;
     scan.step = 0; scan.faces = []; scan.confirm = false; scan.preview = null; scan.pose = null;
+    scan.N = grid();
     $('scan-box').hidden = false;
     document.querySelector('.stage .canvas-wrap').hidden = true;
     $('scan-msg').textContent = '';
@@ -400,8 +468,8 @@
     if (!scan.on) return;
     const data = grabFrame();
     if (data && now - scan.lastSample > 200) {
-      scan.pose = locate(data);
-      scan.preview = sampleFace(data, SIZE, scan.pose).map(quickClass);
+      scan.pose = locate(data, SIZE, scan.N);
+      scan.preview = sampleFace(data, SIZE, scan.pose, SAMPLE, scan.N).map(quickClass);
       scan.lastSample = now;
     }
     drawView();
@@ -436,24 +504,24 @@
     vctx.strokeRect(x0, x0, g, g);
     vctx.setLineDash([]);
     // The face we found, with what we think each sticker is.
-    const p = scan.pose;
-    if (p && scan.preview) {
+    const p = scan.pose, N = scan.N;
+    if (p && scan.preview && scan.preview.length === N * N) {
       vctx.save();
       vctx.translate(p.cx * k, p.cy * k);
       vctx.rotate(p.ang);
-      const side = p.side * k, cell = side / 3;
+      const side = p.side * k, cell = side / N, h = (N - 1) / 2;
       vctx.strokeStyle = '#3ddc84';
       vctx.lineWidth = 3;
       vctx.strokeRect(-side / 2, -side / 2, side, side);
       vctx.lineWidth = 1.5;
-      for (let i = 1; i < 3; i++) {
+      for (let i = 1; i < N; i++) {
         vctx.beginPath(); vctx.moveTo(-side / 2 + cell * i, -side / 2); vctx.lineTo(-side / 2 + cell * i, side / 2); vctx.stroke();
         vctx.beginPath(); vctx.moveTo(-side / 2, -side / 2 + cell * i); vctx.lineTo(side / 2, -side / 2 + cell * i); vctx.stroke();
       }
-      for (let q = 0; q < 9; q++) {
-        const row = Math.floor(q / 3), col = q % 3;
+      for (let q = 0; q < N * N; q++) {
+        const row = Math.floor(q / N), col = q % N;
         vctx.beginPath();
-        vctx.arc((col - 1) * cell, (row - 1) * cell, cell * 0.16, 0, Math.PI * 2);
+        vctx.arc((col - h) * cell, (row - h) * cell, cell * 0.16, 0, Math.PI * 2);
         vctx.fillStyle = PALETTE[scan.preview[q]];
         vctx.fill();
         vctx.lineWidth = 2;
@@ -472,20 +540,23 @@
   function render() {
     const i = Math.min(scan.step, 5);
     $('scan-title').textContent = t('Face {n} of 6', { n: i + 1 });
-    $('scan-instr').innerHTML = t(STEPS[i].text);
+    const N = scan.N;
+    $('scan-instr').innerHTML = t(N === 2 ? TEXT2[i] : STEPS[i].text);
     $('scan-back').disabled = scan.step === 0;
     const thumbs = $('scan-faces');
     thumbs.innerHTML = '';
     STEPS.forEach((s, k) => {
       const d = document.createElement('div');
-      d.className = 'scan-thumb' + (k === scan.step ? ' now' : '');
+      d.className = 'scan-thumb' + (k === scan.step ? ' now' : '') + (N === 2 ? ' two' : '');
       const cols = scan.faces[k] ? scan.faces[k].map(quickClass) : null;
-      for (let c = 0; c < 9; c++) {
+      const known = knownCells(N).filter((x) => x.i === k);
+      for (let c = 0; c < N * N; c++) {
         const b = document.createElement('span');
-        b.style.background = cols ? PALETTE[cols[c]] : (c === 4 ? PALETTE[s.color] : 'transparent');
+        const kc = known.find((x) => x.cell === c);
+        b.style.background = cols ? PALETTE[cols[c]] : (kc ? PALETTE[kc.color] : 'transparent');
         d.appendChild(b);
       }
-      d.title = t(COLOR_WORDS[s.color]);
+      if (N === 3) d.title = t(COLOR_WORDS[s.color]);
       thumbs.appendChild(d);
     });
   }
@@ -494,15 +565,20 @@
     if (!scan.on || scan.step >= 6) return;
     const data = grabFrame();
     if (!data) { $('scan-msg').textContent = t('Waiting for the camera…'); return; }
-    const samples = sampleFace(data, SIZE, locate(data));
-    const want = STEPS[scan.step].color, seen = quickClass(samples[4]);
+    const N = scan.N;
+    const samples = sampleFace(data, SIZE, locate(data, SIZE, N), SAMPLE, N);
+    // Check the sticker we already know (centre, or the 2×2's held corner), if this face has one.
     // Lamps can make white or yellow look orange, so only warn about clear mix-ups.
     const family = (c) => (c === 2 || c === 3 ? c : c === 5 || c === 4 ? 'redish' : 'light');
-    const clash = family(seen) !== family(want) && !(family(want) === 'light' && seen === 4);
+    const known = knownCells(N).find((x) => x.i === scan.step);
+    const want = known ? known.color : null, seen = known ? quickClass(samples[known.cell]) : null;
+    const clash = known && family(seen) !== family(want) && !(family(want) === 'light' && seen === 4);
     if (clash && !scan.confirm) {
       scan.confirm = true;
-      $('scan-msg').innerHTML = t('The middle sticker looks {seen}, but it should be {want}. Show the {want} face, or press "Got it" again if it is right.',
-        { seen: '<strong>' + t(COLOR_WORDS[seen]) + '</strong>', want: '<strong>' + t(COLOR_WORDS[want]) + '</strong>' });
+      const vars = { seen: '<strong>' + t(COLOR_WORDS[seen]) + '</strong>', want: '<strong>' + t(COLOR_WORDS[want]) + '</strong>' };
+      $('scan-msg').innerHTML = N === 2
+        ? t('The white, blue and red corner should show {want} here, but it looks {seen}. Check how you hold the cube, or press "Got it" again if it is right.', vars)
+        : t('The middle sticker looks {seen}, but it should be {want}. Show the {want} face, or press "Got it" again if it is right.', vars);
       return;
     }
     scan.confirm = false;
@@ -510,7 +586,7 @@
     scan.step++;
     $('scan-msg').textContent = '';
     if (scan.step < 6) { render(); return; }
-    const cube = buildCube(classify(scan.faces));
+    const cube = buildCube(classify(scan.faces, N), N);
     stop();
     window.RubikPage.useScan(cube);
   }
@@ -541,7 +617,7 @@
 
   // For tests: sampleFace/classify/buildCube, and a drawn canvas instead of a real camera.
   window.RubikScan = {
-    STEPS, SIZE, GUIDE, SAMPLE, locate, poseScore, guidePose, sampleFace, quickClass, classify, buildCube,
+    STEPS, TEXT2, SIZE, GUIDE, SAMPLE, knownCells, cellPos, locate, poseScore, guidePose, sampleFace, quickClass, classify, buildCube,
     useTestCanvas(c) { scan.testCanvas = c; },
     state: scan,
   };
