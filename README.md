@@ -18,6 +18,10 @@ Shared code lives in `assets/js/`:
 - `bodies.js`: one table of facts about the Sun, planets, Moon and Pluto (gravity, radius, year, day, moons), used by every page.
 - `sphere.js`: draws lit, textured globes. `land.js`: continent outlines.
 
+## Before each commit
+
+Run `python3 tools/stamp.py`. It adds a short content hash to every script and stylesheet link (`rubik.js?v=1a2b3c4d`), so a browser never mixes a new page with an old cached script.
+
 ## Languages
 
 English is the default. The EN / FR / NL buttons in the header switch language; the choice is remembered in the browser. A link can force a language with `?lang=fr` or `?lang=nl`.
