@@ -128,13 +128,14 @@ const Site = (() => {
 
   const SIMS = [
     { id: 'projectile',   path: 'sims/projectile/',   title: 'Projectile motion',           blurb: 'Launch a ball on Earth, the Moon or other planets. Why does it fly in a curve?', next: ['cannon', 'pendulum', 'float'] },
-    { id: 'pendulum',     path: 'sims/pendulum/',     title: 'Pendulum',                    blurb: 'What makes a swing faster or slower: the string, the weight, or the angle?', next: ['projectile', 'cannon'] },
-    { id: 'float',        path: 'sims/float/',        title: 'Float or sink?',              blurb: 'Why does a huge steel ship float when a small steel ball sinks?', next: ['projectile', 'solar-system'] },
+    { id: 'pendulum',     path: 'sims/pendulum/',     title: 'Pendulum',                    blurb: 'What makes a swing faster or slower: the string, the weight, or the angle?', next: ['projectile', 'cannon', 'rabbits-foxes'] },
+    { id: 'float',        path: 'sims/float/',        title: 'Float or sink?',              blurb: 'Why does a huge steel ship float when a small steel ball sinks?', next: ['projectile', 'solar-system', 'rabbits-foxes'] },
     { id: 'cannon',       path: 'sims/cannon/',       title: 'Cannons, rockets and orbits', blurb: "Why doesn't the Moon fall? How fast must you go to escape a planet?", next: ['solar-system', 'projectile'] },
     { id: 'seasons',      path: 'sims/seasons/',      title: 'Seasons & day length',        blurb: 'Why are winter days short and summer days long?', next: ['moon', 'solar-system'] },
     { id: 'moon',         path: 'sims/moon/',         title: 'The Moon',                    blurb: 'Why does the Moon change shape, and always show us the same side?', next: ['seasons', 'eclipses', 'cannon'] },
     { id: 'eclipses',     path: 'sims/eclipses/',     title: 'Eclipses',                    blurb: "Why isn't there an eclipse every month?", next: ['moon', 'solar-system'] },
     { id: 'solar-system', path: 'sims/solar-system/', title: 'The solar system',            blurb: 'How long is a year on Jupiter? How old would you be on Pluto?', next: ['cannon', 'seasons', 'float', 'eclipses'] },
+    { id: 'rabbits-foxes', path: 'sims/rabbits-foxes/', title: 'Rabbits and foxes',       blurb: 'If you love rabbits, should you remove the foxes?', next: ['pendulum', 'float'] },
     { id: 'rubiks-cube',  path: 'sims/rubiks-cube/',  title: "The Rubik's cube",            blurb: 'How many ways can you mix it up? Find its hidden rules and learn to solve it.', next: ['pendulum', 'projectile'] },
   ];
 
@@ -168,6 +169,9 @@ const Site = (() => {
       'Eclipses': 'Les éclipses',
       "Why isn't there an eclipse every month?": 'Pourquoi n’y a-t-il pas une éclipse chaque mois\u00a0?',
       'The solar system': 'Le système solaire',
+      'Rabbits and foxes': 'Lapins et renards',
+      'If you love rabbits, should you remove the foxes?':
+        'Si tu aimes les lapins, faut-il enlever les renards\u00a0?',
       "The Rubik's cube": 'Le Rubik’s Cube',
       'How many ways can you mix it up? Find its hidden rules and learn to solve it.':
         'De combien de façons peut-on le mélanger ? Découvre ses règles cachées et apprends à le résoudre.',
@@ -209,6 +213,9 @@ const Site = (() => {
       'Eclipses': 'Verduisteringen',
       "Why isn't there an eclipse every month?": 'Waarom is er niet elke maand een verduistering?',
       'The solar system': 'Het zonnestelsel',
+      'Rabbits and foxes': 'Konijnen en vossen',
+      'If you love rabbits, should you remove the foxes?':
+        'Als je van konijnen houdt, moet je dan de vossen weghalen?',
       "The Rubik's cube": 'De Rubiks kubus',
       'How many ways can you mix it up? Find its hidden rules and learn to solve it.':
         'Op hoeveel manieren kun je hem door elkaar draaien? Ontdek zijn verborgen regels en leer hem oplossen.',

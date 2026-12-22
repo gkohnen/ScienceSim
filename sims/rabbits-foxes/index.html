@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="rf.title">Rabbits and foxes · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:rf.meta" content="If you love rabbits, should you remove the foxes? Watch a living meadow, guess, and test it.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="rabbits.css?v=deade06d">
+</head>
+<body data-sim="rabbits-foxes">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Rabbits and foxes</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Rabbits and foxes">Rabbits and foxes</h1>
+      <p class="big-q" data-i18n="rf.question">If you love rabbits, should you remove the foxes?</p>
+    </section>
+
+    <div class="sim rf-sim">
+      <div class="rf-left">
+        <div class="stage meadow-stage" id="meadow-stage">
+          <canvas id="meadow" class="meadow" role="img" data-i18n-attr="aria-label:rf.meadowAria" aria-label="A meadow with grass, rabbits and foxes moving around"></canvas>
+          <div class="msg" id="msg" aria-live="polite"></div>
+        </div>
+
+        <div class="stage graph-stage">
+          <ul class="legend">
+            <li><span class="key key-rabbits"></span> <span data-i18n="rf.g.rabbits">Rabbits</span></li>
+            <li><span class="key key-foxes"></span> <span data-i18n="rf.g.foxes">Foxes</span></li>
+            <li><span class="key key-grass"></span> <span data-i18n="rf.g.grass">Grass (scale on the right)</span></li>
+          </ul>
+          <canvas id="graph" class="graph" role="img" data-i18n-attr="aria-label:rf.graphAria" aria-label="Graph of the number of rabbits and foxes, and the amount of grass, over time"></canvas>
+          <p class="marker-note" data-i18n="rf.g.markers">Marks at the top: foxes removed (×), foxes added (+), dry summer (sun).</p>
+          <div class="readouts">
+            <div class="readout"><span class="label" data-i18n="rf.r.rabbits">Rabbits now</span><span class="value" id="r-rabbits">–</span></div>
+            <div class="readout"><span class="label" data-i18n="rf.r.foxes">Foxes now</span><span class="value" id="r-foxes">–</span></div>
+            <div class="readout"><span class="label" data-i18n="rf.r.grass">Grass</span><span class="value" id="r-grass">–</span></div>
+            <div class="readout"><span class="label" data-i18n="rf.r.caught">Rabbits caught</span><span class="value" id="r-caught">–</span></div>
+            <div class="readout"><span class="label" data-i18n="rf.r.hungry">Rabbits that went hungry</span><span class="value" id="r-hungry">–</span></div>
+            <div class="readout"><span class="label" data-i18n="rf.r.foxHungry">Foxes that went hungry</span><span class="value" id="r-fox-hungry">–</span></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="rf-aside">
+        <div class="panel rf-setup">
+          <div class="control">
+            <div class="control-head"><span class="ctl-label" data-i18n="rf.startRabbits">Rabbits at the start</span></div>
+            <div class="chips" id="chips-rabbits" role="group" aria-label="Rabbits at the start" data-i18n-attr="aria-label:rf.startRabbits"></div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="ctl-label" data-i18n="rf.startFoxes">Foxes at the start</span></div>
+            <div class="chips" id="chips-foxes" role="group" aria-label="Foxes at the start" data-i18n-attr="aria-label:rf.startFoxes"></div>
+          </div>
+          <p class="question" data-i18n="rf.guessQ">What will happen to the rabbits?</p>
+          <div class="guess" id="guess" role="group" aria-label="Your guess" data-i18n-attr="aria-label:rf.yourGuess">
+            <button type="button" class="btn guess-btn" data-guess="grow" aria-pressed="false" data-i18n="rf.guess.grow">Keep growing</button>
+            <button type="button" class="btn guess-btn" data-guess="same" aria-pressed="false" data-i18n="rf.guess.same">Stay the same</button>
+            <button type="button" class="btn guess-btn" data-guess="updown" aria-pressed="false" data-i18n="rf.guess.updown">Go up and down</button>
+          </div>
+        </div>
+
+        <div class="panel rf-run">
+          <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+          <div class="buttons">
+            <button type="button" class="btn primary" id="play"></button>
+          </div>
+          <div class="run-row">
+            <button type="button" class="btn" id="reset" data-i18n="Reset">Reset</button>
+            <label for="speed" data-i18n="rf.speed">Speed</label>
+            <select id="speed">
+              <option value="0.5">½×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn act" id="remove" aria-expanded="false" aria-controls="ask" data-i18n="rf.remove">Remove the foxes</button>
+            <button type="button" class="btn act" id="add" data-i18n="rf.add">Add foxes</button>
+            <button type="button" class="btn act" id="dry" data-i18n="rf.dry">Dry summer</button>
+          </div>
+          <div class="ask" id="ask" hidden>
+            <p data-i18n="rf.askQ">What will happen to the rabbits now?</p>
+            <button type="button" class="btn guess-btn" data-ask="more" data-i18n="rf.ask.more">More and more</button>
+            <button type="button" class="btn guess-btn" data-ask="same" data-i18n="rf.ask.same">No change</button>
+            <button type="button" class="btn guess-btn" data-ask="crash" data-i18n="rf.ask.crash">First more, then a crash</button>
+            <button type="button" class="skip" data-ask="skip" data-i18n="rf.ask.skip">Skip the guess</button>
+          </div>
+          <p class="hint" data-i18n="rf.tip">Tip: press <kbd>Space</kbd> to play or pause.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="rf.learn.p1">Everything in the meadow is linked, like a chain:</p>
+        <ul>
+          <li data-i18n="rf.learn.l1">More grass means more food, so there are <strong>more rabbits</strong>.</li>
+          <li data-i18n="rf.learn.l2">More rabbits means more food for foxes, so there are <strong>more foxes</strong>.</li>
+          <li data-i18n="rf.learn.l3">More foxes catch more rabbits, so there are <strong>fewer rabbits</strong>.</li>
+          <li data-i18n="rf.learn.l4">With fewer rabbits, the foxes go hungry: <strong>fewer foxes</strong>. Then it starts again.</li>
+        </ul>
+        <p style="margin-top:10px" data-i18n="rf.learn.p2"><strong>So, should you remove the foxes?</strong> At first there are many more rabbits. Then the grass nearly runs out and most of them go hungry. Foxes don't make more rabbits, but they help keep the meadow green.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="rf.try.1">Guess first: which reaches its highest point first, the rabbits or the foxes? Check the graph.</li>
+          <li data-i18n="rf.try.2">Remove the foxes. Guess what happens to the rabbits, and then to the grass.</li>
+          <li data-i18n="rf.try.3">After removing the foxes, can you bring the meadow back with “Add foxes”?</li>
+          <li data-i18n="rf.try.4">Press “Dry summer”. Guess who suffers first: the grass, the rabbits or the foxes?</li>
+          <li data-i18n="rf.try.5">Start with many foxes and few rabbits. What do you think will happen? Try it a few times.</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="rf.old.p1">A famous pair of equations, by Lotka and Volterra, describes a predator and its prey:</p>
+          <div class="formula">dR/dt = a·R − b·R·F</div>
+          <div class="formula">dF/dt = c·R·F − m·F</div>
+          <p data-i18n="rf.old.p2"><var>R</var> is the number of rabbits, <var>F</var> the number of foxes and <var>t</var> is time. <var>dR/dt</var> means how fast the number of rabbits changes. <var>a</var> is how fast rabbits have babies, <var>b</var> how often a fox catches a rabbit, <var>c</var> how well caught rabbits turn into new foxes, and <var>m</var> how fast foxes die.</p>
+          <p data-i18n="rf.old.p3">These equations assume that the grass never runs out, that nothing happens by chance and that every fox can meet every rabbit equally easily. They give cycles that repeat perfectly, for ever.</p>
+          <p data-i18n="rf.old.p4">This page is different: every animal is simulated one by one, the grass is limited and chance plays a part. The graph is counted from the animals in the meadow. It is not drawn from the formula.</p>
+          <p data-i18n="rf.old.p5">What we measured over 100 test runs, with the normal starting numbers: with foxes there are on average about 120 rabbits and the grass is 60%. Without foxes there are about 193 rabbits and the grass is 34%. With foxes, about 25% of rabbit deaths are from hunger; without foxes, all of them are.</p>
+          <p data-i18n="rf.old.p6">Without foxes the rabbits boom to about 420, crash, typically by almost 90%, then recover and boom again. With foxes, a fox peak comes about a third of a cycle after a rabbit peak.</p>
+          <p data-i18n="rf.old.p7">Real nature is messier. Foxes eat other animals too, rabbits hide, and disease, weather and animals moving in or out all matter. Many species share the same meadow.</p>
+          <p data-i18n="rf.old.p8">A famous example: old fur trading records from Canada show hares and lynx rising and falling in cycles of about 10 years. Both the food of the hares and the animals that hunt them play a part.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="rf.footer">Simplified: there are far too many foxes for the number of rabbits compared with real life, time has no real unit, animals leaving one side come back on the other, and there are no seasons or ages.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=2cd536af"></script>
+  <script src="i18n.js?v=df1d1ad6"></script>
+  <script src="ecosystem.js?v=227d4608"></script>
+  <script src="rabbits.js?v=d65ca38f"></script>
+</body>
+</html>

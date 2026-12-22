@@ -1,6 +1,6 @@
 # Science Playground
 
-Interactive physics simulations for kids. Plain HTML, CSS and JavaScript: no build step, no dependencies.
+Interactive science simulations for kids. Plain HTML, CSS and JavaScript: no build step, no dependencies.
 
 ## Simulations
 
@@ -12,6 +12,7 @@ Interactive physics simulations for kids. Plain HTML, CSS and JavaScript: no bui
 - **The Moon** (`sims/moon/`): phases on any date, and why we always see the same side.
 - **Eclipses** (`sims/eclipses/`): why there is no eclipse every month: the Moon's tilted orbit from the side (easy or true scale), a close-up of each shadow, a "No tilt" switch and every eclipse of the year.
 - **The solar system** (`sims/solar-system/`): the planets and Pluto in 3D at their real positions and speeds, with zoom and tilt, and your age on each.
+- **Rabbits and foxes** (`sims/rabbits-foxes/`): individual animals and grass simulated in a meadow, with a live population graph; guess first, then use the Remove the foxes, Add foxes and Dry summer buttons. The model (`ecosystem.js`) has no drawing, so it can be tested alone.
 - **The Rubik's cube** (`sims/rubiks-cube/`): a 3D cube to turn, the count of its 43 quintillion positions, its hidden rules ("conservation laws"), a repeat-until-it-comes-back experiment, and a step-by-step helper that solves any cube with the beginner's method. You can scan a real cube with the camera (`scan.js`, all in the browser: the video is never recorded or sent) or paint in its colours by hand. A puzzle picker switches between the 2×2, 3×3, 4×4, 5×5 and the Pyraminx, each with its own solver, scanner, counting and method. The 2×2 (corners only) and the 4×4 have no fixed centre, so they are held by their white-blue-red corner. The big cubes (`big.js`) are solved by reduction: centres and edges by 3-cycle recipes, then the 3×3 method. The Pyraminx (`pyra.js`) is scanned as four triangles and solved in at most 11 big turns from a full table.
 
 Shared code lives in `assets/js/`:

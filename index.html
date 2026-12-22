@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="Science Playground">Science Playground</title>
-  <meta name="description" data-i18n-attr="content:home.desc" content="Interactive science simulations to explore physics by playing with it.">
+  <meta name="description" data-i18n-attr="content:home.desc" content="Interactive simulations to explore science by playing with it.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css?v=8aa88af9">
 </head>
@@ -20,7 +20,7 @@
 
   <main class="wrap">
     <section class="hero">
-      <h1 data-i18n="home.h1">Play with physics</h1>
+      <h1 data-i18n="home.h1">What happens if…?</h1>
       <p data-i18n="home.intro">Change the numbers, press the button, and watch what happens.
         Every simulation here follows the real laws of nature, so you can
         experiment, make a guess, and check whether you were right.</p>
@@ -281,6 +281,68 @@
           <p data-i18n="home.p.solar">How long is a year on Jupiter? Watch the planets (and Pluto) circle the Sun in 3D, and find out how old you would be on each.</p>
         </div>
       </a>
+      <a class="card" href="sims/rabbits-foxes/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="A rabbit and a fox in a meadow, with their population curves rising and falling in the sky" data-i18n-attr="aria-label:home.art.rabbits">
+          <defs>
+            <linearGradient id="rf-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9fd0f5"/>
+              <stop offset="1" stop-color="#e3f3fd"/>
+            </linearGradient>
+            <linearGradient id="rf-meadow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#7cc25a"/>
+              <stop offset="1" stop-color="#4a8a3c"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#rf-sky)"/>
+          <g fill="none" stroke-width="3.5" stroke-linecap="round">
+            <path d="M14 48 C34 48 40 18 60 18 S86 66 110 66 S140 18 164 18 S190 66 214 66 S244 18 268 18 S294 50 306 58" stroke="#5b4fc4"/>
+            <path d="M14 70 C36 70 58 34 82 34 S108 74 132 74 S162 34 186 34 S212 74 236 74 S266 34 290 34 C298 34 302 36 306 40" stroke="#d9480f"/>
+          </g>
+          <path d="M0 108 Q80 86 170 103 T320 98 V180 H0 Z" fill="url(#rf-meadow)"/>
+          <g fill="none" stroke="#2f6a2a" stroke-width="2" stroke-linecap="round">
+            <path d="M20 160 l-4 -10 M20 160 v-12 M20 160 l5 -9 M150 140 l-4 -10 M150 140 v-12 M150 140 l5 -9 M296 166 l-4 -10 M296 166 v-12 M296 166 l5 -9 M178 172 l-4 -10 M178 172 v-12 M178 172 l5 -9"/>
+          </g>
+          <g stroke="#2b3240" stroke-width="2" stroke-linejoin="round">
+            <ellipse cx="70" cy="108" rx="7" ry="22" fill="#f4f1ec" transform="rotate(-10 70 108)"/>
+            <ellipse cx="92" cy="108" rx="7" ry="22" fill="#f4f1ec" transform="rotate(10 92 108)"/>
+            <ellipse cx="66" cy="154" rx="28" ry="20" fill="#f4f1ec"/>
+            <circle cx="38" cy="152" r="8" fill="#ffffff"/>
+            <circle cx="81" cy="137" r="19" fill="#f4f1ec"/>
+            <ellipse cx="84" cy="171" rx="13" ry="5" fill="#f4f1ec"/>
+          </g>
+          <g fill="#f2a7b5">
+            <ellipse cx="70" cy="106" rx="2.5" ry="13" transform="rotate(-10 70 106)"/>
+            <ellipse cx="92" cy="106" rx="2.5" ry="13" transform="rotate(10 92 106)"/>
+            <circle cx="81" cy="142" r="3"/>
+          </g>
+          <g fill="#10233a">
+            <circle cx="74" cy="133" r="2.8"/>
+            <circle cx="88" cy="133" r="2.8"/>
+          </g>
+          <g stroke="#2b3240" stroke-width="2" stroke-linejoin="round">
+            <path d="M262 156 C292 164 316 146 308 118 C300 130 280 134 258 142 Z" fill="#e8590c"/>
+            <path d="M308 118 C305 123 300 126 295 128 C300 134 307 137 311 136 C312 130 311 124 308 118 Z" fill="#ffffff"/>
+            <ellipse cx="243" cy="150" rx="26" ry="21" fill="#e8590c"/>
+            <path d="M205 122 L204 89 L227 109 L241 109 L264 89 L263 122 L234 154 Z" fill="#e8590c"/>
+          </g>
+          <path d="M207 123 Q222 124 234 137 Q246 124 261 123 L234 153 Z" fill="#ffffff"/>
+          <path d="M209 108 L208 97 L218 106 Z M259 108 L260 97 L250 106 Z" fill="#3b2418"/>
+          <g fill="#10233a">
+            <circle cx="222" cy="122" r="2.8"/>
+            <circle cx="246" cy="122" r="2.8"/>
+            <circle cx="234" cy="150" r="4"/>
+          </g>
+          <g fill="#ffffff" stroke="#2b3240" stroke-width="1.5">
+            <ellipse cx="232" cy="171" rx="8" ry="4.5"/>
+            <ellipse cx="254" cy="171" rx="8" ry="4.5"/>
+          </g>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.nature">Nature</span>
+          <h2 data-i18n="Rabbits and foxes">Rabbits and foxes</h2>
+          <p data-i18n="home.p.rabbits">Watch rabbits, foxes and grass share a meadow. Guess what happens, then take the foxes away.</p>
+        </div>
+      </a>
       <a class="card" href="sims/rubiks-cube/">
         <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="A Rubik's cube in the middle of being solved" data-i18n-attr="aria-label:home.art.rubik">
           <defs>
@@ -337,7 +399,7 @@
   <footer class="site-footer">
     <div class="wrap" data-i18n="home.footer">Built for curious minds. All units are metric.</div>
   </footer>
-  <script src="assets/js/site.js?v=9447e27a"></script>
-  <script src="i18n.js?v=6f555db7"></script>
+  <script src="assets/js/site.js?v=2cd536af"></script>
+  <script src="i18n.js?v=7f9c5b82"></script>
 </body>
 </html>
