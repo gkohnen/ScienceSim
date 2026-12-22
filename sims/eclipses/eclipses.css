@@ -1,0 +1,58 @@
+/* Styles specific to the Eclipses simulation. */
+
+[hidden] { display: none !important; }
+
+.guess-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 12px; }
+.question { flex: 1 1 300px; margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+.guess { display: flex; flex-wrap: wrap; gap: 8px; }
+.guess-btn { flex: 1 1 140px; border-width: 2px; }
+.guess-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.guess-result { flex: 1 1 100%; margin: 0; font-weight: 700; }
+.guess-result:empty { display: none; }
+
+.btn { min-height: 44px; }
+
+.view { margin: 0; background: #070a14; }
+.view figcaption { padding: 4px 12px 10px; font-size: 0.82rem; color: #c3cbdc; }
+.stage canvas#side { aspect-ratio: 2 / 1; }
+.stage canvas#close { aspect-ratio: 1 / 1; }
+@media (max-width: 600px) { .stage canvas#side { aspect-ratio: 4 / 3; } }
+@media (max-width: 900px) { .closeup { max-width: 440px; margin: 0 auto; } }
+
+.imaginary { margin: 0; padding: 8px 12px; font-weight: 800; text-align: center; color: #1a0d04; background: #ffd60a; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
+.toolbar .btn.primary { flex: 1 1 220px; }
+.toolbar #next-eclipse { flex: 1 1 140px; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.seg { display: flex; margin-left: auto; border: 2px solid var(--accent); border-radius: 10px; overflow: hidden; }
+.seg button { min-height: 40px; padding: 4px 12px; font: inherit; font-size: 0.9rem; font-weight: 700; color: var(--accent); background: transparent; border: 0; cursor: pointer; }
+.seg button + button { border-left: 2px solid var(--accent); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.seg button:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
+
+.msg { padding: 8px 14px; min-height: 3.6em; font-weight: 700; border-top: 1px solid var(--border); border-left: 5px solid var(--accent); background: var(--surface-2); }
+
+.msg:empty { border-left-color: transparent; }
+@media (max-width: 600px) { .sim > div > .hint { display: none; } }
+
+.stage .readouts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 700px) { .stage .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* On one column the full box is further down, so a short warning stays under the picture. */
+.safety-short { display: none; padding: 10px 12px; font-weight: 800; line-height: 1.3; color: #fff; background: #b71c1c; }
+@media (max-width: 900px) { .safety-short { display: block; } }
+.safety { display: flex; gap: 12px; margin-bottom: 16px; padding: 12px 14px; color: var(--text); background: var(--surface); border: 4px solid #d62828; border-radius: var(--radius); }
+.safety svg { flex: none; }
+.safety p { margin: 0 0 6px; }
+.safety p:last-child { margin: 0; }
+
+.year-panel { margin-top: 20px; }
+.year-head { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.year-head h2 { margin: 0; min-width: 6em; text-align: center; font-size: 1.2rem; }
+.year-head .btn { min-width: 48px; }
+#year { display: block; width: 100%; height: 120px; margin-top: 10px; background: #070a14; border-radius: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { min-height: 44px; padding: 6px 12px; font: inherit; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-2); border: 2px solid var(--border); border-radius: 999px; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--accent); font-weight: 700; }

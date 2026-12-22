@@ -132,8 +132,9 @@ const Site = (() => {
     { id: 'float',        path: 'sims/float/',        title: 'Float or sink?',              blurb: 'Why does a huge steel ship float when a small steel ball sinks?', next: ['projectile', 'solar-system'] },
     { id: 'cannon',       path: 'sims/cannon/',       title: 'Cannons, rockets and orbits', blurb: "Why doesn't the Moon fall? How fast must you go to escape a planet?", next: ['solar-system', 'projectile'] },
     { id: 'seasons',      path: 'sims/seasons/',      title: 'Seasons & day length',        blurb: 'Why are winter days short and summer days long?', next: ['moon', 'solar-system'] },
-    { id: 'moon',         path: 'sims/moon/',         title: 'The Moon',                    blurb: 'Why does the Moon change shape, and always show us the same side?', next: ['seasons', 'cannon'] },
-    { id: 'solar-system', path: 'sims/solar-system/', title: 'The solar system',            blurb: 'How long is a year on Jupiter? How old would you be on Pluto?', next: ['cannon', 'seasons', 'float'] },
+    { id: 'moon',         path: 'sims/moon/',         title: 'The Moon',                    blurb: 'Why does the Moon change shape, and always show us the same side?', next: ['seasons', 'eclipses', 'cannon'] },
+    { id: 'eclipses',     path: 'sims/eclipses/',     title: 'Eclipses',                    blurb: "Why isn't there an eclipse every month?", next: ['moon', 'solar-system'] },
+    { id: 'solar-system', path: 'sims/solar-system/', title: 'The solar system',            blurb: 'How long is a year on Jupiter? How old would you be on Pluto?', next: ['cannon', 'seasons', 'float', 'eclipses'] },
     { id: 'rubiks-cube',  path: 'sims/rubiks-cube/',  title: "The Rubik's cube",            blurb: 'How many ways can you mix it up? Find its hidden rules and learn to solve it.', next: ['pendulum', 'projectile'] },
   ];
 
@@ -164,6 +165,8 @@ const Site = (() => {
       'Cannons, rockets and orbits': 'Canons, fusées et orbites',
       'Seasons & day length': 'Les saisons et la durée du jour',
       'The Moon': 'La Lune',
+      'Eclipses': 'Les éclipses',
+      "Why isn't there an eclipse every month?": 'Pourquoi n’y a-t-il pas une éclipse chaque mois\u00a0?',
       'The solar system': 'Le système solaire',
       "The Rubik's cube": 'Le Rubik’s Cube',
       'How many ways can you mix it up? Find its hidden rules and learn to solve it.':
@@ -203,6 +206,8 @@ const Site = (() => {
       'Cannons, rockets and orbits': 'Kanonnen, raketten en banen',
       'Seasons & day length': 'Seizoenen en daglengte',
       'The Moon': 'De maan',
+      'Eclipses': 'Verduisteringen',
+      "Why isn't there an eclipse every month?": 'Waarom is er niet elke maand een verduistering?',
       'The solar system': 'Het zonnestelsel',
       "The Rubik's cube": 'De Rubiks kubus',
       'How many ways can you mix it up? Find its hidden rules and learn to solve it.':

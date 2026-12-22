@@ -4,7 +4,6 @@
 
   const { DEG, clamp, cross, scale, surfacePoint, rotZ, makeCamera, projector } = Sphere;
 
-  const J2000 = Date.UTC(2000, 0, 1, 12);
   const SYNODIC = 29.530589;          // days from one new Moon to the next
   const EARTH_RADIUS = 6371;          // km
   const MOON_RADIUS = 1737;           // km
@@ -48,20 +47,9 @@
 
   // ---------- Astronomy ----------
 
-  // Positions of the Sun and Moon along the ecliptic (degrees), from a short version of the
-  // standard series. Longitudes are not wrapped, so they keep growing smoothly.
+  // Positions of the Sun and Moon along the ecliptic (see assets/js/sky.js).
   function skyAt(t) {
-    const d = (t - J2000) / 864e5;
-    const M = (357.529 + 0.98560028 * d) * DEG;   // Sun's mean anomaly
-    const Mm = (134.963 + 13.064993 * d) * DEG;   // Moon's mean anomaly
-    const D = (297.850 + 12.190749 * d) * DEG;    // mean elongation
-    const F = (93.272 + 13.229350 * d) * DEG;     // argument of latitude
-    const sunLon = 280.459 + 0.98564736 * d + 1.915 * Math.sin(M) + 0.020 * Math.sin(2 * M);
-    const moonLon = 218.316 + 13.176396 * d
-      + 6.289 * Math.sin(Mm) + 1.274 * Math.sin(2 * D - Mm) + 0.658 * Math.sin(2 * D)
-      + 0.214 * Math.sin(2 * Mm) - 0.186 * Math.sin(M) - 0.114 * Math.sin(2 * F);
-    const dist = 385001 - 20905 * Math.cos(Mm) - 3699 * Math.cos(2 * D - Mm) - 2956 * Math.cos(2 * D);
-    return { sunLon, moonLon, elong: mod360(moonLon - sunLon), dist };
+    return Sky.at(t);
   }
 
   // Which way the Moon's near side points, relative to the stars. With spin = 1 it always

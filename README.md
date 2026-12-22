@@ -10,6 +10,7 @@ Interactive physics simulations for kids. Plain HTML, CSS and JavaScript: no bui
 - **Cannons, rockets and orbits** (`sims/cannon/`): Newton's cannon and a rocket launch, from falling to orbiting to escaping, with an escape-speed challenge.
 - **Seasons & day length** (`sims/seasons/`): Earth's orbit and tilt, a day/night globe with continents, and a day-length chart for any latitude.
 - **The Moon** (`sims/moon/`): phases on any date, and why we always see the same side.
+- **Eclipses** (`sims/eclipses/`): why there is no eclipse every month: the Moon's tilted orbit from the side (easy or true scale), a close-up of each shadow, a "No tilt" switch and every eclipse of the year.
 - **The solar system** (`sims/solar-system/`): the planets and Pluto in 3D at their real positions and speeds, with zoom and tilt, and your age on each.
 - **The Rubik's cube** (`sims/rubiks-cube/`): a 3D cube to turn, the count of its 43 quintillion positions, its hidden rules ("conservation laws"), a repeat-until-it-comes-back experiment, and a step-by-step helper that solves any cube with the beginner's method. You can scan a real cube with the camera (`scan.js`, all in the browser: the video is never recorded or sent) or paint in its colours by hand. A puzzle picker switches between the 2×2, 3×3, 4×4, 5×5 and the Pyraminx, each with its own solver, scanner, counting and method. The 2×2 (corners only) and the 4×4 have no fixed centre, so they are held by their white-blue-red corner. The big cubes (`big.js`) are solved by reduction: centres and edges by 3-cycle recipes, then the 3×3 method. The Pyraminx (`pyra.js`) is scanned as four triangles and solved in at most 11 big turns from a full table.
 
@@ -17,6 +18,7 @@ Shared code lives in `assets/js/`:
 
 - `site.js`: language switch (English, French, Dutch), translation helper `Site.t`, number and date formatting (DD/MM/YYYY), saved settings, "Next experiment" links, the Space-key shortcut.
 - `bodies.js`: one table of facts about the Sun, planets, Moon and Pluto (gravity, radius, year, day, moons), used by every page.
+- `sky.js`: where the Sun and Moon are, and when and how their shadows cause eclipses.
 - `sphere.js`: draws lit, textured globes. `land.js`: continent outlines.
 
 ## Before each commit

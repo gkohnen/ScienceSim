@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="ecl.title">Eclipses · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:ecl.meta" content="Why isn't there an eclipse every month? Look at the Moon's tilted orbit from the side and watch its shadow hit or miss Earth.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="eclipses.css?v=29302c2f">
+</head>
+<body data-sim="eclipses">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Eclipses</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Eclipses">Eclipses</h1>
+      <p data-i18n="ecl.intro">Why isn't there an eclipse every month?</p>
+    </section>
+
+    <div class="panel guess-panel">
+      <p class="question" id="question" data-i18n="ecl.question">There is a new Moon every month. Will its shadow hit Earth every time?</p>
+      <div class="guess" role="group" aria-labelledby="question">
+        <button type="button" class="btn guess-btn" id="guess-yes" aria-pressed="false" data-i18n="ecl.guess.yes">Yes, every time</button>
+        <button type="button" class="btn guess-btn" id="guess-no" aria-pressed="false" data-i18n="ecl.guess.no">No, it often misses</button>
+      </div>
+      <p class="guess-result" id="guess-result" aria-live="polite"></p>
+    </div>
+
+    <div class="sim">
+      <div>
+        <div class="stage" id="stage">
+          <figure class="view">
+            <canvas id="side" role="img" data-i18n-attr="aria-label:ecl.sideAria" aria-label="The Moon's tilted orbit around Earth, seen from the side, with sunlight coming from the right"></canvas>
+            <figcaption id="side-caption"></figcaption>
+          </figure>
+          <a class="safety-short" href="#safety" data-i18n="ecl.safetyShort">⚠️ Never look at the Sun without proper eclipse glasses!</a>
+          <p class="imaginary" id="imaginary" hidden data-i18n="ecl.imaginary">IMAGINARY: a Moon with no tilt. These are not real eclipse dates.</p>
+          <div class="toolbar">
+            <button type="button" class="btn primary" id="play"></button>
+            <button type="button" class="btn" id="next-eclipse" data-i18n="ecl.next">Next eclipse</button>
+            <label class="check"><input type="checkbox" id="no-tilt"> <span data-i18n="ecl.noTilt">No tilt (imaginary)</span></label>
+            <div class="seg" role="group" data-i18n-attr="aria-label:ecl.viewAria" aria-label="Side view">
+              <button type="button" id="view-easy" aria-pressed="true" data-i18n="ecl.easy">Easy view</button>
+              <button type="button" id="view-true" aria-pressed="false" data-i18n="ecl.true">True scale</button>
+            </div>
+          </div>
+          <div class="msg" id="msg" aria-live="polite"></div>
+          <div class="readouts">
+            <div class="readout"><span class="label" data-i18n="ecl.r.when">World time (UTC)</span><span class="value" id="r-when">–</span></div>
+            <div class="readout"><span class="label" data-i18n="ecl.r.moon">Moon</span><span class="value" id="r-moon">–</span></div>
+            <div class="readout"><span class="label" data-i18n="ecl.r.shadow">Shadow at this line-up</span><span class="value" id="r-shadow">–</span></div>
+            <div class="readout"><span class="label" data-i18n="ecl.r.type">Eclipse</span><span class="value" id="r-type">–</span></div>
+          </div>
+        </div>
+        <p class="hint" data-i18n="ecl.tip">Tip: press <kbd>Space</kbd> to play or pause.</p>
+      </div>
+
+      <aside>
+        <div class="safety" id="safety" role="note">
+          <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M12 2 23 21H1Z" fill="#ffd60a" stroke="#1c2230" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v6M12 17.2v1.6" stroke="#1c2230" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <div data-i18n="ecl.safety"><p><strong>Never look at the Sun without proper eclipse glasses, not even when it is mostly covered.</strong></p>
+            <p>Sunglasses are not enough. Never look through binoculars or a telescope, not even with eclipse glasses on. Ask an adult.</p>
+            <p>A lunar eclipse is safe to watch.</p></div>
+        </div>
+        <div class="stage closeup">
+          <figure class="view">
+            <canvas id="close" role="img" data-i18n-attr="aria-label:ecl.closeAria" aria-label="Close-up of the nearest new or full Moon"></canvas>
+            <figcaption id="close-caption" aria-live="off"></figcaption>
+          </figure>
+        </div>
+      </aside>
+    </div>
+
+    <section class="panel year-panel">
+      <div class="year-head">
+        <button type="button" class="btn" id="year-prev">◀</button>
+        <h2 id="year-title">–</h2>
+        <button type="button" class="btn" id="year-next">▶</button>
+      </div>
+      <canvas id="year" role="img" data-i18n-attr="aria-label:ecl.yearAria" aria-label="All new and full Moons of the year; the bright big dots are eclipses"></canvas>
+      <p class="hint" data-i18n="ecl.yearHint">One dot for every new Moon and full Moon. Big bright dots are eclipses.</p>
+      <div class="chips" id="chips"></div>
+    </section>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="ecl.learn.p1"><strong>An eclipse is a game of shadows.</strong> At a <em>solar eclipse</em> the new Moon's shadow falls on Earth, so the Moon hides the Sun. At a <em>lunar eclipse</em> the full Moon goes into Earth's shadow and often turns copper red.</p>
+        <p data-i18n="ecl.learn.p2"><strong>The Moon's path is tilted.</strong> So at most new Moons its shadow passes above or below Earth, and at most full Moons the Moon passes above or below Earth's shadow.</p>
+        <p data-i18n="ecl.learn.p3"><strong>Eclipse seasons:</strong> only about twice a year is the tilted path lined up with the Sun. Then the shadows can hit.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="ecl.try.1">Guess, then press <strong>Play the months</strong>. How many line-ups miss?</li>
+          <li data-i18n="ecl.try.2">Guess what happens with <strong>No tilt</strong>. Then tick it and play.</li>
+          <li data-i18n="ecl.try.3">Guess how flat the Moon's path really looks. Then press <strong>True scale</strong>.</li>
+          <li data-i18n="ecl.try.4">Use the year buttons ◀ ▶ to find the total solar eclipses of 12/08/2026, 02/08/2027 and 22/07/2028. Guess where on Earth the dark spot falls, then press the date.</li>
+          <li data-i18n="ecl.try.5">Look at the year picture. Guess how many months lie between two eclipse seasons. Then check another year.</li>
+          <li data-i18n="ecl.try.6">Find a total lunar eclipse. Guess what colour the Moon will turn.</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="ecl.old.p1">The Moon's orbit is tilted by 5.1° to the plane of Earth's path (the ecliptic). So at new or full Moon the Moon can be up to about 5.4 Earth radii above or below the line to the Sun, but a hit needs less than about 1.55.</p>
+          <p data-i18n="ecl.old.p2">The two points where the Moon's orbit crosses the ecliptic are the <em>nodes</em>. An eclipse needs a new or full Moon near a node. The Sun passes a node about every 173 days: an eclipse season.</p>
+          <p data-i18n="ecl.old.p3">The Moon's distance changes. When it is near, it looks big enough to cover the whole Sun: a <em>total</em> eclipse. When it is far, a ring of Sun stays visible: an <em>annular</em> eclipse.</p>
+          <p data-i18n="ecl.old.p4">The positions come from a shortened version of Jean Meeus's formulas. Compared with NASA's catalogue for 2024 to 2030, 31 of 32 eclipses are found with the right type, with times within about 2 to 3 minutes. The one missed is the penumbral lunar eclipse of 18/07/2027, magnitude 0.0014, so faint that nobody will be able to see it.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="ecl.footer">Simplified: shadows are drawn with sharp edges, Earth's air is only shown as the red colour of the Moon, and the easy view squashes the distance to the Moon. Continent outlines: Natural Earth (public domain). Moon map: NASA Scientific Visualization Studio (public domain).</span></div>
+  </footer>
+
+  <script src="../../assets/js/land.js?v=bb6783d1"></script>
+  <script src="../../assets/js/sphere.js?v=4eefcaae"></script>
+  <script src="../../assets/js/site.js?v=9447e27a"></script>
+  <script src="../../assets/js/bodies.js?v=bb1287b3"></script>
+  <script src="../../assets/js/sky.js?v=e1d3283b"></script>
+  <script src="i18n.js?v=a021ca6b"></script>
+  <script src="eclipses.js?v=385a815e"></script>
+</body>
+</html>
