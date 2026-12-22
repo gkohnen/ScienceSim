@@ -163,6 +163,11 @@ Site.addStrings({
     'Lined up in a row, those cubes would stretch {ly} light-years: far past the nearest stars.': 'Alignés en une rangée, ces cubes s’étendraient sur {ly} années-lumière\u00a0: bien au-delà des étoiles les plus proches.',
     'Recipe:': 'Recette\u00a0:',
     // Camera scanner
+    'Test mode': 'Mode test',
+    'These are the pictures the scanner used. They may show your room. They stay on this device: nothing is sent.': 'Voici les images que le scanner a utilisées. On peut y voir la pièce où tu es. Elles restent sur cet appareil\u00a0: rien n’est envoyé.',
+    'Save this scan': 'Enregistrer ce scan',
+    'Delete': 'Supprimer',
+    'refused': 'refusée',
     'Scan with the camera': 'Scanner avec la caméra',
     'rub.copyHint': 'Montre ton cube à la caméra, ou colorie le cube à l’écran pour qu’il ressemble au tien. Ensuite, laisse l’aide le résoudre.',
     'Camera picture with a guide square': 'Image de la caméra avec un carré guide',
@@ -480,6 +485,11 @@ Site.addStrings({
     'Lined up in a row, those cubes would stretch {ly} light-years: far past the nearest stars.': 'Op een rij zouden die kubussen {ly} lichtjaar ver reiken: ver voorbij de dichtstbijzijnde sterren.',
     'Recipe:': 'Recept:',
     // Camera scanner
+    'Test mode': 'Testmodus',
+    'These are the pictures the scanner used. They may show your room. They stay on this device: nothing is sent.': 'Dit zijn de beelden die de scanner gebruikte. Je kamer kan erop te zien zijn. Ze blijven op dit toestel: er wordt niets verstuurd.',
+    'Save this scan': 'Deze scan bewaren',
+    'Delete': 'Wissen',
+    'refused': 'geweigerd',
     'Scan with the camera': 'Scannen met de camera',
     'rub.copyHint': 'Toon je kubus aan de camera, of kleur de kubus op het scherm zodat hij op de jouwe lijkt. Laat de helper hem daarna oplossen.',
     'Camera picture with a guide square': 'Camerabeeld met een hulpvierkant',

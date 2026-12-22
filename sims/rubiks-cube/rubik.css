@@ -201,6 +201,20 @@ code {
 .scan-thumb.now { border-color: #ff7a33; }
 .scan-thumb span { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.15); }
 
+/* Scanner test mode (?scandebug=1) */
+.scan-debug-flag {
+  display: inline-block;
+  margin-bottom: 8px; padding: 2px 8px;
+  border: 1px solid var(--accent); border-radius: 6px;
+  font-size: 0.8rem; font-weight: 700;
+}
+.scan-debug { margin-top: 16px; }
+.scan-debug .hint { margin: 0 0 10px; }
+.scan-debug-shots { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.scan-debug-shots figure { margin: 0; width: 90px; font-size: 0.8rem; text-align: center; overflow-wrap: anywhere; }
+.scan-debug-shots img { display: block; width: 90px; height: 90px; border: 2px solid var(--border); border-radius: 8px; }
+.scan-debug-shots .refused img { border: 2px dashed var(--accent); }
+
 /* 3×3 or 2×2 */
 [data-only].off { display: none !important; }
 .size-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }

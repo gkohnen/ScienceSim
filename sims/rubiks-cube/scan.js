@@ -8,6 +8,7 @@
   'use strict';
 
   const t = Site.t;
+  const dbg = window.ScanDebug;                          // only with ?scandebug=1
   const $ = (id) => document.getElementById(id);
 
   const PALETTE = ['#ffd500', '#ffffff', '#009b48', '#0046ad', '#ff5800', '#c41e3a', '#8a8f98'];
@@ -345,7 +346,9 @@
     // Prefer a real cube; then the tightest groups of colours.
     runs.sort((a, b) => (b.ok - a.ok) || (a.spread - b.spread));
     const { out, refs } = runs[0];
-    return repair(out, items.map((it) => ({ i: it.i, cell: it.cell, d: refs.map((r) => (r ? dist(it.lab, r) : 1e9)) })), valid);
+    const fixed = repair(out, items.map((it) => ({ i: it.i, cell: it.cell, d: refs.map((r) => (r ? dist(it.lab, r) : 1e9)) })), valid);
+    if (dbg) dbg.sorted(out, fixed);
+    return fixed;
   }
 
   // If the colours make an impossible cube, a few stickers were probably mixed up (in dim
@@ -571,6 +574,7 @@
     scan.N = grid();
     scan.pyra = scan.N === 'pyra';
     scan.total = scan.pyra ? 4 : 6;
+    if (dbg) dbg.start(scan.N, SIZE);
     $('scan-box').hidden = false;
     document.querySelector('.stage .canvas-wrap').hidden = true;
     $('scan-msg').textContent = '';
@@ -611,6 +615,7 @@
     $('scan-switch').hidden = scan.devices.length < 2;
     video.srcObject = scan.stream;
     await video.play().catch(() => {});
+    if (dbg) dbg.camera(video, scan.stream, scan.mirror);
   }
 
   function stopStream() {
@@ -792,22 +797,28 @@
     const N = scan.N;
     if (scan.pyra) {
       const step = PSTEPS[scan.step];
-      scan.faces[scan.step] = sampleTri(data, SIZE, locateTri(data, SIZE, step), step);
+      const pose = locateTri(data, SIZE, step);
+      scan.faces[scan.step] = sampleTri(data, SIZE, pose, step);
+      if (dbg) dbg.press(scan.step, scan.faces[scan.step], pose, quickPyra, work, null);
       scan.step++;
       $('scan-msg').textContent = '';
       if (scan.step < 4) { render(); return; }
-      const st = buildPyra(classifyPyra(scan.faces));
+      const colours = classifyPyra(scan.faces);
+      const st = buildPyra(colours);
+      if (dbg) dbg.done(colours, st);
       stop();
       window.RubikPage.useScan(st);
       return;
     }
-    const samples = sampleFace(data, SIZE, locate(data, SIZE, N), SAMPLE, N);
+    const pose = locate(data, SIZE, N);
+    const samples = sampleFace(data, SIZE, pose, SAMPLE, N);
     // Check the sticker we already know (centre, or the 2×2's held corner), if this face has one.
     // Lamps can make white or yellow look orange, so only warn about clear mix-ups.
     const family = (c) => (c === 2 || c === 3 ? c : c === 5 || c === 4 ? 'redish' : 'light');
     const known = knownCells(N).find((x) => x.i === scan.step);
     const want = known ? known.color : null, seen = known ? quickClass(samples[known.cell]) : null;
     const clash = known && family(seen) !== family(want) && !(family(want) === 'light' && seen === 4);
+    if (dbg) dbg.press(scan.step, samples, pose, quickClass, work, clash && !scan.confirm ? { seen: COLOR_WORDS[seen], want: COLOR_WORDS[want] } : null);
     if (clash && !scan.confirm) {
       scan.confirm = true;
       const vars = { seen: '<strong>' + t(COLOR_WORDS[seen]) + '</strong>', want: '<strong>' + t(COLOR_WORDS[want]) + '</strong>' };
@@ -821,7 +832,9 @@
     scan.step++;
     $('scan-msg').textContent = '';
     if (scan.step < 6) { render(); return; }
-    const cube = buildCube(classify(scan.faces, N), N);
+    const colours = classify(scan.faces, N);
+    const cube = buildCube(colours, N);
+    if (dbg) dbg.done(colours, cube);
     stop();
     window.RubikPage.useScan(cube);
   }
@@ -829,6 +842,7 @@
   function back() {
     if (scan.step === 0) return;
     scan.step--;
+    if (dbg) dbg.back(scan.step);
     scan.confirm = false;
     $('scan-msg').textContent = '';
     render();
