@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="pb.title">The particle box · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:pb.meta" content="What really happens when ice melts? Heat a box of particles, squeeze it with a piston and watch the temperature.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="box.css?v=ff684cc9">
+</head>
+<body data-sim="particles">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ The particle box</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="The particle box">The particle box</h1>
+      <p class="big-q" data-i18n="pb.question">What really happens when ice melts?</p>
+    </section>
+
+    <div class="sim pb-sim" id="piston-exp">
+      <div class="pb-left">
+        <div class="stage pb-box-stage" id="box-stage">
+          <p class="state" id="state" role="status"></p>
+          <p class="waiting" id="waiting" hidden></p>
+          <div class="pb-view">
+            <canvas id="box" class="box" role="img" data-i18n-attr="aria-label:pb.boxAria" aria-label="Round particles in a box with a piston on the right"></canvas>
+            <div class="meters">
+              <div class="meter">
+                <svg id="thermo" viewBox="0 0 60 120" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-attr="aria-label:pb.thermoAria" aria-label="Thermometer, from cold to hot">
+                  <rect class="glass" x="22" y="6" width="16" height="90" rx="8"/>
+                  <circle class="glass" cx="30" cy="100" r="15"/>
+                  <circle class="mercury" cx="30" cy="100" r="11"/>
+                  <rect class="mercury" id="mercury" x="26" y="90" width="8" height="10"/>
+                </svg>
+                <span class="meter-name" data-i18n="pb.temp">Temperature</span>
+                <span class="meter-scale" data-i18n="pb.coldHot">cold to hot</span>
+              </div>
+              <div class="meter">
+                <svg id="gauge" viewBox="0 0 120 120" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-attr="aria-label:pb.gaugeAria" aria-label="Pressure gauge, from low to high">
+                  <path class="dial" d="M 23 97 A 52 52 0 1 1 97 97"/>
+                  <line class="needle" id="needle" x1="60" y1="60" x2="60" y2="18"/>
+                  <circle class="hub" cx="60" cy="60" r="6"/>
+                </svg>
+                <span class="meter-name" data-i18n="pb.pressure">Pressure</span>
+                <span class="meter-scale" data-i18n="pb.lowHigh">low to high</span>
+              </div>
+            </div>
+          </div>
+          <p class="honest" data-i18n="pb.honest"><strong>Simple round particles, not real water.</strong> Real ice takes up more room than water. This model does not show that: here, melting takes up more room.</p>
+          <div class="msg" id="msg" aria-live="polite"></div>
+        </div>
+
+        <div class="stage pb-graph-stage">
+          <ul class="legend">
+            <li><span class="key key-dot"></span> <span data-i18n="pb.g.dots">Temperature (each measurement)</span></li>
+            <li><span class="key key-line"></span> <span data-i18n="pb.g.line">Average over 2 seconds</span></li>
+            <li><span class="key key-heat"></span> <span data-i18n="pb.g.heat">Heater on</span></li>
+            <li><span class="key key-melt"></span> <span data-i18n="pb.g.melt">Melting</span></li>
+          </ul>
+          <canvas id="graph" class="graph" role="img" data-i18n-attr="aria-label:pb.graphAria" aria-label="Graph of the temperature over time"></canvas>
+        </div>
+      </div>
+
+      <aside class="pb-aside">
+        <div class="panel pb-run">
+          <p class="question" data-i18n="pb.guessQ">The heater stays on all the time. What will the temperature do?</p>
+          <div class="guess" id="guess" role="group" data-i18n-attr="aria-label:pb.yourGuess" aria-label="Your guess">
+            <button type="button" class="btn guess-btn" data-guess="climb" aria-pressed="false" data-i18n="pb.guess.climb">Climb all the way</button>
+            <button type="button" class="btn guess-btn" data-guess="stall" aria-pressed="false" data-i18n="pb.guess.stall">Climb, stall, then climb</button>
+            <button type="button" class="btn guess-btn" data-guess="same" aria-pressed="false" data-i18n="pb.guess.same">Stay the same</button>
+          </div>
+          <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+          <div class="buttons">
+            <button type="button" class="btn primary" id="heat" aria-pressed="false"></button>
+            <button type="button" class="btn" id="cool" aria-pressed="false"></button>
+            <button type="button" class="btn" id="press" data-i18n="pb.press">Let the piston press</button>
+            <button type="button" class="btn" id="reset" data-i18n="Reset">Reset</button>
+          </div>
+          <label class="slider"><span data-i18n="pb.piston">Piston</span>
+            <input type="range" id="position" min="14" max="50" step="0.5">
+          </label>
+          <p class="hint" data-i18n="pb.drag">You can also drag the piston in the picture.</p>
+          <label class="check"><input type="checkbox" id="follow"> <span data-i18n="pb.follow">Follow one particle</span></label>
+          <p class="hint" data-i18n="pb.followNote">It is the same as all the others.</p>
+          <label class="inline-select"><span data-i18n="pb.speed">Speed</span>
+            <select id="speed">
+              <option value="10">½×</option>
+              <option value="20" selected>1×</option>
+              <option value="40">2×</option>
+            </select>
+          </label>
+          <p class="hint space-tip" data-i18n="pb.tip">Tip: press <kbd>Space</kbd> to heat or stop.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <ul>
+          <li data-i18n="pb.learn.1"><strong>Temperature is jiggling.</strong> The hotter it is, the faster the particles jiggle.</li>
+          <li data-i18n="pb.learn.2">A solid, a liquid and a gas are <strong>the same particles</strong>. They are only arranged and moving differently.</li>
+          <li data-i18n="pb.learn.3">While melting, the heat goes into <strong>pulling the particles out of their neat rows</strong> instead of making them jiggle faster. So the temperature stalls.</li>
+          <li data-i18n="pb.learn.4">Squeezing a gas gives the particles less room. They hit the walls more often, and <strong>the pressure rises</strong>.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="pb.try.1">Tick “Follow one particle”. Guess how it moves in the solid, then watch. Guess again for after melting, and test it.</li>
+          <li data-i18n="pb.try.2">Stop heating in the middle of melting. Guess first: will it finish melting, turn back into a solid, or stay half and half?</li>
+          <li data-i18n="pb.try.3">When it is a liquid or a gas, pull the piston out. Guess first: will it get hotter or colder?</li>
+          <li data-i18n="pb.try.4">Squeeze the gas. Guess what happens to the pressure, and also to the temperature.</li>
+          <li data-i18n="pb.try.5">Cool it all the way back. Guess first: will the neat rows come back?</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="free" id="free-exp">
+      <h2 data-i18n="pb.free.h">What if nothing holds it?</h2>
+      <p data-i18n="pb.free.p">Here no piston presses. Watch the edges: which particles get loose first?</p>
+      <p class="waiting" id="free-waiting"></p>
+      <div class="sim">
+        <div class="pb-left">
+          <div class="stage">
+            <canvas id="free-box" class="freebox" role="img" data-i18n-attr="aria-label:pb.free.boxAria" aria-label="A round crystal of particles in an open box"></canvas>
+          </div>
+          <div class="stage">
+            <canvas id="free-graph" class="graph small" role="img" data-i18n-attr="aria-label:pb.graphAria" aria-label="Graph of the temperature over time"></canvas>
+            <p class="graph-note" data-i18n="pb.free.note">Here the crystal melts at a lower temperature, because nothing presses on it. The curve usually bends more gently, because the edges melt before the middle.</p>
+          </div>
+        </div>
+        <aside class="panel">
+          <div class="buttons">
+            <button type="button" class="btn primary" id="free-heat" aria-pressed="false"></button>
+            <button type="button" class="btn" id="free-cool" aria-pressed="false"></button>
+            <button type="button" class="btn" id="free-reset" data-i18n="Reset">Reset</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="panel older">
+      <details>
+        <summary data-i18n="For older scientists">For older scientists</summary>
+        <p data-i18n="pb.old.1">Each pair of particles has the Lennard-Jones energy:</p>
+        <div class="formula">U(r) = 4ε [(σ/r)<sup>12</sup> − (σ/r)<sup>6</sup>]</div>
+        <p data-i18n="pb.old.2">The first part pushes particles apart when they are very close. The second pulls them together when they are a little further apart. Here it is faded out smoothly to nothing at 2.5σ.</p>
+        <p data-i18n="pb.old.3">The temperature is the average kinetic energy per particle (in two dimensions, kT = the average of ½mv²). The heater adds the same energy every second. The temperature is never set, only measured.</p>
+        <p data-i18n="pb.old.4">The pressure is the force on the piston divided by its length (this world is flat). Squeezing also warms the gas, because the piston does work on it.</p>
+        <p data-i18n="pb.old.5">Measured in our tests of this model: in 32 runs out of 40, the temperature rose during melting at less than a third of its rate in the solid, and at 55% of it at most. The particles took up about 6 to 7% more room. Squeezing a hot gas to 0.6 of its length raised the pressure 13 to 16 times, partly because it also warmed from about 1.2 to 3.5 (in the model’s own units).</p>
+        <p data-i18n="pb.old.6">The computer keeps the energy to about 0.1% of the heat added.</p>
+        <p data-i18n="pb.old.7">Limits: there are only 462 particles; the world is flat; the particles are round; there is no gravity; there are no real units, so no °C. The stall is bumpy and not perfectly flat because there are so few particles. The piston has friction, and that heat goes back to the particles. Under this firm pressure there is no separate boiling: above a certain temperature (the critical point), liquid and gas are not sharply different, so calling it “Gas” is our choice.</p>
+        <p data-i18n="pb.old.8">Real water is different. Its molecules are bent and form an open lattice in ice, so ice takes up about 9% more room than water, and floats.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="pb.footer">Simplified: a few hundred round particles in a flat world, not real water.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=999576fb"></script>
+  <script src="i18n.js?v=f719c30f"></script>
+  <script src="particles.js?v=175d7294"></script>
+  <script src="box.js?v=49fc2e6b"></script>
+</body>
+</html>

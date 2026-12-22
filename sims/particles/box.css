@@ -1,0 +1,107 @@
+/* Styles specific to "The particle box". */
+
+:root { --pb-heat: rgba(232, 89, 12, 0.14); --pb-melt: rgba(110, 80, 220, 0.24); }
+@media (prefers-color-scheme: dark) {
+  :root { --pb-heat: rgba(255, 122, 51, 0.18); --pb-melt: rgba(165, 140, 255, 0.3); }
+}
+
+[hidden] { display: none !important; }
+
+.big-q { font-size: clamp(1.35rem, 4.5vw, 1.9rem); font-weight: 800; line-height: 1.25; }
+.sim-title p.big-q { color: var(--text); }
+
+.pb-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.pb-aside { min-width: 0; }
+
+/* On a narrow screen: watch, then guess and act, then the graph. */
+@media (max-width: 900px) {
+  .pb-sim { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .pb-sim .pb-left, .pb-sim .pb-aside { display: contents; }
+  .pb-box-stage { order: 1; }
+  .pb-run { order: 2; }
+  .pb-graph-stage { order: 3; }
+}
+
+/* ---------- The box and its meters ---------- */
+.state { margin: 0; padding: 8px 14px; font-size: 1.5rem; font-weight: 800; min-height: 1.55em; }
+.waiting { margin: 0; padding: 0 14px 6px; color: var(--muted); font-size: 0.9rem; }
+.pb-view { display: flex; align-items: center; gap: 8px; }
+/* The shape of the box is set by the script. pan-y: a child can still scroll the page. */
+.stage canvas.box { flex: 1; min-width: 0; aspect-ratio: 56 / 26; touch-action: pan-y; }
+.meters { display: flex; flex-direction: column; gap: 8px; padding-right: 10px; }
+.meter { display: flex; flex-direction: column; align-items: center; width: 100px; text-align: center; line-height: 1.2; }
+.meter svg { height: 96px; max-width: 100%; }
+.meter-name { font-weight: 700; font-size: 0.85rem; }
+.meter-scale { font-size: 0.75rem; color: var(--muted); }
+.glass { fill: var(--surface-2); stroke: var(--muted); stroke-width: 2; }
+.mercury { fill: var(--accent); }
+.dial { fill: none; stroke: var(--muted); stroke-width: 9; stroke-linecap: round; }
+.needle { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.hub { fill: var(--text); }
+@media (max-width: 600px) {
+  .pb-view { flex-direction: column; align-items: stretch; }
+  .stage canvas.box { flex: none; }
+  .meters { flex-direction: row; justify-content: center; gap: 28px; padding: 0 0 6px; }
+  .meter { width: 130px; }
+  .meter svg { height: 56px; }
+  .meter-scale { display: none; }
+  .state { font-size: 1.25rem; }
+}
+
+.honest { margin: 0; padding: 8px 14px; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); }
+.honest strong { color: var(--text); }
+
+.msg {
+  min-height: 4.6em; /* room for two lines, so the page doesn't jump */
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  background: var(--surface-2);
+}
+.msg p { margin: 0; }
+.msg p + p { margin-top: 4px; }
+.msg p:first-child { font-weight: 700; }
+
+/* ---------- Graphs ---------- */
+.stage canvas.graph { aspect-ratio: auto; height: 240px; }
+.stage canvas.graph.small { height: 180px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 10px 14px 4px; font-size: 0.85rem; }
+.key { display: inline-block; width: 20px; vertical-align: middle; }
+.key-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); margin: 0 7px; }
+.key-line { border-top: 3px solid var(--accent); }
+.key-heat { height: 12px; background: var(--pb-heat); border: 1px solid var(--accent); }
+.key-melt { height: 12px; background: var(--pb-melt); border: 1px solid var(--muted); }
+.graph-note { margin: 0; padding: 4px 14px 10px; font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- Controls ---------- */
+.question { margin: 0 0 10px; font-size: 1.1rem; font-weight: 800; line-height: 1.25; }
+.guess { display: grid; gap: 6px; border-radius: 12px; margin-bottom: 12px; }
+.guess-btn { border-width: 2px; min-height: 48px; }
+.guess-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.guess-btn[aria-disabled="true"] { cursor: default; }
+.guess-btn[aria-disabled="true"][aria-pressed="false"] { opacity: 0.5; }
+.guess.nudge { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.guess-hint { margin: 0 0 8px; font-weight: 700; text-align: center; }
+.guess-hint:empty { display: none; }
+.btn { min-height: 44px; touch-action: manipulation; }
+.buttons .btn:not(.primary) { flex: 1 1 auto; }
+.btn.primary { min-height: 56px; }
+.btn:not(.primary):not(.guess-btn)[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.slider { display: block; margin-top: 12px; font-weight: 600; }
+.slider input { min-height: 44px; display: block; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font-weight: 600; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.pb-run .hint { margin-top: 0; }
+.pb-run .inline-select select { min-height: 44px; }
+.btn:focus-visible, .check input:focus-visible, select:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* ---------- Second experiment and explanations ---------- */
+.free { margin-top: 32px; }
+.free h2 { margin: 0 0 4px; }
+.free p { margin: 0 0 4px; }
+.free .waiting { padding: 0; min-height: 1.5em; }
+.stage canvas.freebox { aspect-ratio: 1 / 1; max-width: 480px; margin: 0 auto; }
+.older { margin-top: 20px; }
+.older p { margin: 10px 0 0; }
+
+@media (max-width: 600px) { .space-tip { display: none; } }
