@@ -229,7 +229,9 @@ const Site = (() => {
     const brandText = header.querySelector('.brand');
     if (brandText && lang !== 'en') {
       const last = [...brandText.childNodes].reverse().find((n) => n.nodeType === 3 && n.textContent.trim());
-      if (last) last.textContent = ' ' + t('Science Playground') + ' ';
+      // \u00ad: a hidden hyphen, shown only if the long Dutch word has to break on a small phone.
+      const name = t('Science Playground').replace('Wetenschapsspeel', 'Wetenschaps\u00adspeel');
+      if (last) last.textContent = ' ' + name + ' ';
     }
     const box = document.createElement('div');
     box.className = 'lang-switch';
