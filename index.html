@@ -91,6 +91,46 @@
         </div>
       </a>
 
+      <a class="card" href="sims/float/">
+        <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="A steel ship floating on water and a small steel ball lying on the bottom" data-i18n-attr="aria-label:home.art.float">
+          <defs>
+            <linearGradient id="float-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9fd0f5"/>
+              <stop offset="1" stop-color="#e3f3fd"/>
+            </linearGradient>
+            <linearGradient id="float-water" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3f9ad6"/>
+              <stop offset="1" stop-color="#123f6e"/>
+            </linearGradient>
+            <radialGradient id="float-ball" cx="0.35" cy="0.3" r="0.8">
+              <stop offset="0" stop-color="#f2f5f8"/>
+              <stop offset="1" stop-color="#5b6675"/>
+            </radialGradient>
+          </defs>
+          <rect width="320" height="180" fill="url(#float-sky)"/>
+          <rect y="96" width="320" height="84" fill="url(#float-water)"/>
+          <rect y="166" width="320" height="14" fill="#c9a86a"/>
+          <rect x="150" y="34" width="14" height="28" fill="#c0392b"/>
+          <rect x="150" y="34" width="14" height="7" fill="#2b3240"/>
+          <rect x="118" y="56" width="84" height="26" rx="3" fill="#f4f6f9" stroke="#2b3240" stroke-width="1.5"/>
+          <g fill="#2b6ea8">
+            <circle cx="132" cy="69" r="4"/><circle cx="148" cy="69" r="4"/><circle cx="172" cy="69" r="4"/><circle cx="188" cy="69" r="4"/>
+          </g>
+          <path d="M70 82 L252 82 L228 118 L94 118 Z" fill="#6b7688" stroke="#2b3240" stroke-width="2" stroke-linejoin="round"/>
+          <rect y="96" width="320" height="24" fill="#3f9ad6" opacity="0.45"/>
+          <path d="M0 96 Q10 92 20 96 T40 96 T60 96 T80 96 T100 96 T120 96 T140 96 T160 96 T180 96 T200 96 T220 96 T240 96 T260 96 T280 96 T300 96 T320 96" fill="none" stroke="#ffffff" stroke-opacity="0.8" stroke-width="2"/>
+          <circle cx="262" cy="155" r="11" fill="url(#float-ball)" stroke="#000" stroke-opacity="0.55" stroke-width="1.5"/>
+          <g fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.2">
+            <circle cx="262" cy="134" r="2.5"/><circle cx="267" cy="120" r="3.5"/>
+          </g>
+        </svg>
+        <div class="card-body">
+          <span class="tag" data-i18n="home.tag.forces">Forces</span>
+          <h2 data-i18n="Float or sink?">Float or sink?</h2>
+          <p data-i18n="home.p.float">Why does a steel ship float? Guess, then drop blocks into water or oil, on any planet. Next, shape steel into a boat.</p>
+        </div>
+      </a>
+
       <a class="card" href="sims/cannon/">
         <svg class="card-art" viewBox="0 0 320 180" role="img" aria-label="A cannon on a mountain firing balls that fall, orbit and escape around a planet" data-i18n-attr="aria-label:home.art.cannon">
           <defs>
@@ -270,7 +310,7 @@
   <footer class="site-footer">
     <div class="wrap" data-i18n="home.footer">Built for curious minds. All units are metric.</div>
   </footer>
-  <script src="assets/js/site.js?v=5e743f97"></script>
-  <script src="i18n.js?v=6b065ac8"></script>
+  <script src="assets/js/site.js?v=fdca7871"></script>
+  <script src="i18n.js?v=f86f04dc"></script>
 </body>
 </html>

@@ -127,12 +127,13 @@ const Site = (() => {
   const root = script ? new URL('../../', script.src).href : './';
 
   const SIMS = [
-    { id: 'projectile',   path: 'sims/projectile/',   title: 'Projectile motion',           blurb: 'Launch a ball on Earth, the Moon or other planets. Why does it fly in a curve?', next: ['cannon', 'pendulum'] },
+    { id: 'projectile',   path: 'sims/projectile/',   title: 'Projectile motion',           blurb: 'Launch a ball on Earth, the Moon or other planets. Why does it fly in a curve?', next: ['cannon', 'pendulum', 'float'] },
     { id: 'pendulum',     path: 'sims/pendulum/',     title: 'Pendulum',                    blurb: 'What makes a swing faster or slower: the string, the weight, or the angle?', next: ['projectile', 'cannon'] },
+    { id: 'float',        path: 'sims/float/',        title: 'Float or sink?',              blurb: 'Why does a huge steel ship float when a small steel ball sinks?', next: ['projectile', 'solar-system'] },
     { id: 'cannon',       path: 'sims/cannon/',       title: 'Cannons, rockets and orbits', blurb: "Why doesn't the Moon fall? How fast must you go to escape a planet?", next: ['solar-system', 'projectile'] },
     { id: 'seasons',      path: 'sims/seasons/',      title: 'Seasons & day length',        blurb: 'Why are winter days short and summer days long?', next: ['moon', 'solar-system'] },
     { id: 'moon',         path: 'sims/moon/',         title: 'The Moon',                    blurb: 'Why does the Moon change shape, and always show us the same side?', next: ['seasons', 'cannon'] },
-    { id: 'solar-system', path: 'sims/solar-system/', title: 'The solar system',            blurb: 'How long is a year on Jupiter? How old would you be on Pluto?', next: ['cannon', 'seasons'] },
+    { id: 'solar-system', path: 'sims/solar-system/', title: 'The solar system',            blurb: 'How long is a year on Jupiter? How old would you be on Pluto?', next: ['cannon', 'seasons', 'float'] },
     { id: 'rubiks-cube',  path: 'sims/rubiks-cube/',  title: "The Rubik's cube",            blurb: 'How many ways can you mix it up? Find its hidden rules and learn to solve it.', next: ['pendulum', 'projectile'] },
   ];
 
@@ -157,6 +158,9 @@ const Site = (() => {
       // Pages
       'Projectile motion': 'Le lancer de balle',
       'Pendulum': 'Le pendule',
+      'Float or sink?': 'Flotte ou coule\u00a0?',
+      'Why does a huge steel ship float when a small steel ball sinks?':
+        'Pourquoi un énorme bateau en acier flotte-t-il, alors qu’une petite bille en acier coule\u00a0?',
       'Cannons, rockets and orbits': 'Canons, fusées et orbites',
       'Seasons & day length': 'Les saisons et la durée du jour',
       'The Moon': 'La Lune',
@@ -193,6 +197,9 @@ const Site = (() => {
       'Neptune': 'Neptunus', 'Pluto': 'Pluto', 'Custom': 'Zelf kiezen',
       'Projectile motion': 'Een bal werpen',
       'Pendulum': 'De slinger',
+      'Float or sink?': 'Drijven of zinken?',
+      'Why does a huge steel ship float when a small steel ball sinks?':
+        'Waarom blijft een reusachtig stalen schip drijven, terwijl een kleine stalen kogel zinkt?',
       'Cannons, rockets and orbits': 'Kanonnen, raketten en banen',
       'Seasons & day length': 'Seizoenen en daglengte',
       'The Moon': 'De maan',

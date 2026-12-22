@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="float.title">Float or sink? · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:float.meta" content="Why does a huge steel ship float when a small steel ball sinks? Guess, drop things into water, build a steel boat and put planets in a bath.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=aa374fd0">
+  <link rel="stylesheet" href="float.css?v=ebfd0134">
+</head>
+<body data-sim="float">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Float or sink?</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Float or sink?">Float or sink?</h1>
+      <p data-i18n="float.intro">Why does a huge steel ship float when a small steel ball sinks?</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage" id="stage">
+          <canvas id="scene" role="img" aria-label=""></canvas>
+          <div class="msg" id="msg" aria-live="polite"></div>
+
+          <div class="readouts" id="read-drop">
+            <div class="readout"><span class="label" data-i18n="float.r.object">Object</span><span class="value" id="r-mass">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.aside">Liquid pushed aside</span><span class="value" id="r-disp">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.under">Under the surface</span><span class="value" id="r-under">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.rise">Liquid level rise</span><span class="value" id="r-rise">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.weight">Weight</span><span class="value" id="r-weight">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.up">Upthrust</span><span class="value" id="r-up">–</span></div>
+          </div>
+
+          <div class="readouts" id="read-boat" hidden>
+            <div class="readout"><span class="label" data-i18n="float.r.steel">Steel</span><span class="value" id="b-steel">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.cargo">Cargo</span><span class="value" id="b-cargo">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.water">Water pushed aside</span><span class="value" id="b-disp">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.edge">Edge above water</span><span class="value" id="b-edge">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.wall">Wall thickness</span><span class="value" id="b-wall">–</span></div>
+            <div class="readout"><span class="label" data-i18n="float.r.record">Your record</span><span class="value" id="b-record">–</span></div>
+          </div>
+
+          <div class="planet-info" id="read-planets" hidden>
+            <ul id="planet-list"></ul>
+            <p data-i18n="float.planets.thought"><strong>This is a thought experiment.</strong> No bath that big can exist. Saturn is mostly gas and liquid with no hard surface, so it would not stay a neat ball.</p>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <div class="mode" id="modes" role="radiogroup" aria-label="What do you want to do?" data-i18n-attr="aria-label:float.modes">
+            <button type="button" class="mode-btn" data-mode="drop" role="radio" aria-checked="true" data-i18n="float.mode.drop">Drop it</button>
+            <button type="button" class="mode-btn" data-mode="boat" role="radio" aria-checked="false" tabindex="-1" data-i18n="float.mode.boat">Build a boat</button>
+            <button type="button" class="mode-btn" data-mode="planets" role="radio" aria-checked="false" tabindex="-1" data-i18n="float.mode.planets">Planets</button>
+          </div>
+
+          <div id="ctl-drop">
+            <p class="question" data-i18n="float.question">Will it float or sink?</p>
+
+            <div class="guess" id="guess" role="group" aria-label="Your guess" data-i18n-attr="aria-label:float.guess">
+              <button type="button" class="btn guess-btn" id="guess-float" aria-pressed="false" data-i18n="float.guess.float">It floats</button>
+              <button type="button" class="btn guess-btn" id="guess-sink" aria-pressed="false" data-i18n="float.guess.sink">It sinks</button>
+            </div>
+            <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+            <div class="buttons"><button type="button" class="btn primary" id="drop"></button></div>
+
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="float.material">What is it made of?</span></div>
+              <div class="chips" id="materials" role="group" aria-label="What is it made of?" data-i18n-attr="aria-label:float.material"></div>
+            </div>
+            <div class="control">
+              <div class="control-head">
+                <label for="size" data-i18n="float.size">How big?</label>
+                <span class="num" id="size-val"></span>
+              </div>
+              <input type="range" id="size" min="5" max="20" step="1" value="5">
+              <div class="chips presets">
+                <button type="button" class="chip" id="preset-steel" data-i18n="float.preset.steel">Small steel block</button>
+                <button type="button" class="chip" id="preset-pine" data-i18n="float.preset.pine">Big pine block</button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="float.liquid">Which liquid?</span></div>
+              <div class="chips" id="liquids" role="group" aria-label="Which liquid?" data-i18n-attr="aria-label:float.liquid"></div>
+            </div>
+            <div class="control">
+              <div class="control-head"><label for="planet" data-i18n="float.where">Which planet?</label></div>
+              <select id="planet"></select>
+            </div>
+          </div>
+
+          <div id="ctl-boat" hidden>
+            <p class="question" data-i18n="float.boat.question">Can steel float?</p>
+            <div class="control">
+              <div class="control-head">
+                <label for="boat-l" data-i18n="float.boat.length">Boat length</label>
+                <span class="num" id="boat-l-val"></span>
+              </div>
+              <input type="range" id="boat-l" min="12" max="40" step="0.5" value="24">
+            </div>
+            <div class="control">
+              <div class="control-head">
+                <label for="boat-h" data-i18n="float.boat.height">Wall height</label>
+                <span class="num" id="boat-h-val"></span>
+              </div>
+              <input type="range" id="boat-h" min="2" max="12" step="0.5" value="6">
+              <p class="hint" id="boat-thin"></p>
+            </div>
+            <div class="buttons">
+              <button type="button" class="btn primary" id="boat-main"></button>
+              <button type="button" class="btn" id="boat-500" data-i18n="float.boat.add500">Add 500 g</button>
+              <button type="button" class="btn" id="boat-empty" data-i18n="float.boat.empty">Empty the boat</button>
+            </div>
+            <p class="hint" data-i18n="float.boat.note">You have one lump of steel: 1 kg. The boat is in fresh water. The planet makes no difference here.</p>
+          </div>
+
+          <div id="ctl-planets" hidden>
+            <p class="question" data-i18n="float.planets.question">Which planet would float?</p>
+            <p class="hint planets-note" data-i18n="float.planets.note">All the planets are shown the same size, over a giant bath of fresh water. Pick one!</p>
+            <div class="chips" id="planet-chips" role="group" aria-label="Which planet would float?" data-i18n-attr="aria-label:float.planets.question"></div>
+            <div class="buttons">
+              <button type="button" class="btn primary" id="planet-main"></button>
+              <button type="button" class="btn" id="planet-all" data-i18n="float.planets.all">Drop all the others</button>
+              <button type="button" class="btn" id="planet-reset" data-i18n="float.again">Start again</button>
+            </div>
+          </div>
+
+          <p class="hint" data-i18n="float.tip">Tip: you can press <kbd>Space</kbd> for the big button.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="float.learn.p1"><strong>Density decides, not weight or size.</strong> Compare one litre of each. 1 litre of water weighs 1 kg. 1 litre of pine weighs 0.5 kg, so pine floats. 1 litre of steel weighs 7.85 kg, so steel sinks. A big pine block can be heavier than a small steel block, and it still floats.</p>
+        <ul>
+          <li data-i18n="float.learn.l1"><strong>Pushing aside.</strong> An object in water pushes some water out of the way. The water pushes back up. This push is called upthrust. A floating thing pushes aside exactly its own weight of liquid.</li>
+          <li data-i18n="float.learn.l2"><strong>Other planets.</strong> Gravity pulls the object and the liquid equally. Both arrows grow or shrink together, so a floating thing stays at the same depth.</li>
+          <li data-i18n="float.learn.l3"><strong>Ships.</strong> A steel ship is mostly air inside. So the whole ship, air included, is lighter than the water that would fill the same space. That is why it floats.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="float.try.1">Guess first: does ice float in baby oil? Drop it and see.</li>
+          <li data-i18n="float.try.2">A toy brick sinks in fresh water. Guess what it does in very salty water.</li>
+          <li data-i18n="float.try.3">Try the big pine block (4 kg) and the small steel block (about 1 kg). Which one floats? Guess before each drop.</li>
+          <li data-i18n="float.try.4">Let something float. Will it sink deeper on Jupiter? Guess, then change the planet.</li>
+          <li data-i18n="float.try.5">Build a boat. Which shape carries the most? Can you carry more than 3 kg?</li>
+          <li data-i18n="float.try.6">Load your boat until it sinks. Will the water level go up or down? Guess first!</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="float.old.p1">Density is mass divided by volume. The upthrust is the weight of the liquid pushed aside.</p>
+          <div class="formula" data-i18n="float.old.f1">density = mass / volume</div>
+          <div class="formula" data-i18n="float.old.f2">upthrust = ρ(liquid) · g · V(under water)</div>
+          <div class="formula" data-i18n="float.old.f3">share under water = ρ(object) / ρ(liquid)</div>
+          <p data-i18n="float.old.p2">For a floating object, gravity <var>g</var> is on both sides, so it cancels. That is why the depth is the same on every planet.</p>
+          <p data-i18n="float.old.p3">A planet's mean density is its mass divided by the volume of a ball with its radius <var>R</var>:</p>
+          <div class="formula">ρ = 3 · GM / (4 π · G · R³)</div>
+          <p data-i18n="float.old.p4">Normal seawater has a density of about 1025 kg/m³. The very salty water here is like the Dead Sea, about 1240 kg/m³.</p>
+          <p data-i18n="float.old.p5">Why does the water level go down when a loaded boat sinks? Floating, it pushes aside its own weight of water. Sunk, it only pushes aside its own volume. Steel is much denser than water, so that is much less.</p>
+          <p data-i18n="float.old.p6">What is simplified: things stay upright, cargo is spread evenly and water friction is simplified. We imagine a warm laboratory with air pressure on every planet, because open water would freeze or boil away on most of them. For the giant planets, gravity is measured at the cloud tops.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="float.footer">Things stay upright and water friction is simplified. The liquids are in a warm lab, even on other planets.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=fdca7871"></script>
+  <script src="../../assets/js/bodies.js?v=bb1287b3"></script>
+  <script src="i18n.js?v=ad5447ff"></script>
+  <script src="physics.js?v=34746b23"></script>
+  <script src="float.js?v=8847e6b4"></script>
+</body>
+</html>

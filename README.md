@@ -6,6 +6,7 @@ Interactive physics simulations for kids. Plain HTML, CSS and JavaScript: no bui
 
 - **Projectile motion** (`sims/projectile/`): launch a ball with adjustable speed, angle and gravity (Earth, Moon, planets, or a custom value).
 - **Pendulum** (`sims/pendulum/`): two pendulums side by side, with stopwatch, swing counter and energy bars.
+- **Float or sink?** (`sims/float/`): guess first, then drop blocks into three liquids on any planet; shape 1 kg of steel into a boat and load it until it sinks; and put the planets in an impossibly big bath, with densities computed from `bodies.js`. The physics (`physics.js`) has no drawing, so it can be tested alone.
 - **Cannons, rockets and orbits** (`sims/cannon/`): Newton's cannon and a rocket launch, from falling to orbiting to escaping, with an escape-speed challenge.
 - **Seasons & day length** (`sims/seasons/`): Earth's orbit and tilt, a day/night globe with continents, and a day-length chart for any latitude.
 - **The Moon** (`sims/moon/`): phases on any date, and why we always see the same side.
