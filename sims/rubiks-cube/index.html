@@ -7,7 +7,7 @@
   <meta name="description" data-i18n-attr="content:rub.meta" content="Turn a Rubik's cube, count its 43 quintillion positions, discover its hidden rules and learn to solve it step by step.">
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
-  <link rel="stylesheet" href="rubik.css?v=ee5c5a49">
+  <link rel="stylesheet" href="rubik.css?v=01d5f08d">
 </head>
 <body data-sim="rubiks-cube">
   <header class="site-header">
@@ -117,10 +117,21 @@
 
         <div class="panel">
           <h2 data-i18n="Help me solve it">Help me solve it</h2>
-          <div class="buttons">
+          <div class="buttons" data-only="3 4 5 pyra">
             <button class="btn primary" id="solve" data-i18n="Solve it step by step">Solve it step by step</button>
           </div>
-          <p class="hint" data-i18n="rub.solveHint">The helper uses the beginner's method, one layer at a time. Follow along on a real cube! Press <kbd>Space</kbd> to play or pause.</p>
+          <p class="hint" data-only="3 4 5 pyra" data-i18n="rub.solveHint">The helper uses the beginner's method, one layer at a time. Follow along on a real cube! Press <kbd>Space</kbd> to play or pause.</p>
+          <div class="solve-pair" data-only="2">
+            <div class="solve-card">
+              <button class="btn primary" id="solve-learn" aria-describedby="learn-for" data-i18n="Learn the method">Learn the method</button>
+              <p class="hint" id="learn-for" data-i18n="rub.learnFor">About 80 moves, in 3 steps you can learn by heart.</p>
+            </div>
+            <div class="solve-card">
+              <button class="btn primary" id="solve-fast" aria-describedby="fast-for" data-i18n="Fastest way">Fastest way</button>
+              <p class="hint" id="fast-for" data-i18n="rub.fastFor">11 moves at most. The computer finds them for you.</p>
+            </div>
+          </div>
+          <p class="hint" data-only="2" data-i18n="rub.solveHint2">Follow along on a real cube! Press <kbd>Space</kbd> to play or pause.</p>
           <h3 class="sub" data-i18n="Copy my real cube">Copy my real cube</h3>
           <p class="hint" data-i18n="rub.copyHint">Show your cube to the camera, or paint the screen cube to look like yours. Then let the helper solve it.</p>
           <div class="buttons">
@@ -205,7 +216,7 @@
         <li><div class="count-text" data-i18n="rub.count.s2">Each corner can be <strong>turned</strong> 3 ways. But when 7 corners are turned, the last one has no choice left (hidden rule 1).</div><div class="count-math" id="cm4-1"></div></li>
         <li><div class="count-text" data-i18n="rub.count4.s3">Put the 24 small <strong>edge pieces</strong> in their 24 spots. They can never flip, but any swap is allowed: 24 choices, then 23, then 22…</div><div class="count-math" id="cm4-2"></div></li>
         <li><div class="count-text" data-i18n="rub.count4.s4">Put the 24 <strong>centre pieces</strong> in their spots. But the 4 pieces of each colour look the same, so swapping them changes nothing: for each colour, divide by 4 × 3 × 2 × 1 (that is 4!).</div><div class="count-math" id="cm4-3"></div></li>
-        <li><div class="count-text" data-i18n="rub.count2.s3">A 2×2 has no centres to say which way is up. Turning the whole cube in your hands is not a new position, and there are <strong>24</strong> ways to hold it. So divide by 24.</div><div class="count-math" id="cm4-4"></div></li>
+        <li><div class="count-text" data-i18n="rub.count4.s5">A 4×4 has no fixed centres to say which way is up. Turning the whole cube in your hands is not a new position, and there are <strong>24</strong> ways to hold it. So divide by 24.</div><div class="count-math" id="cm4-4"></div></li>
       </ol>
       <ol class="count-steps" id="count-steps-5" data-only="5">
         <li><div class="count-text" data-i18n="rub.count5.s1">Inside every 5×5 is a 3×3: its corners, middle edges and fixed centres follow exactly the 3×3's rules.</div><div class="count-math" id="cm5-0"></div></li>
@@ -229,7 +240,7 @@
         <p class="big-words" data-only="3" data-i18n="rub.count.words">That's about <strong>43 quintillion</strong>: 43 billion billion!</p>
         <p class="big-words" data-only="4" data-i18n="rub.count4.words">A number with <strong>46 digits</strong>: about 7 billion billion billion billion billion!</p>
         <p class="big-words" data-only="5" data-i18n="rub.count5.words">A number with <strong>75 digits</strong>. There isn't even an everyday name for it!</p>
-        <p class="big-words" data-only="pyra" data-i18n="rub.countP.words">About <strong>75 million</strong>. Much less than a 2×2!</p>
+        <p class="big-words" data-only="pyra" data-i18n="rub.countP.words">About <strong>75 million</strong>: 20 times more than a 2×2, but far fewer than a 3×3!</p>
         <ul class="compare" id="compare"></ul>
       </div>
     </section>
@@ -378,7 +389,8 @@
         <ol>
           <li data-i18n="rub.try.1">Do <code>R</code> four times. Now try <code>R U R' U'</code> six times. Both come back!</li>
           <li data-i18n="rub.try.2">How many times must you repeat <code>R U</code> before it comes back? Guess first, then use <em>Repeat until it comes back</em>.</li>
-          <li data-i18n="rub.try.3">Scramble the cube, press <em>Solve it step by step</em>, and copy every move on a real cube.</li>
+          <li data-only="3 4 5 pyra" data-i18n="rub.try.3">Scramble the cube, press <em>Solve it step by step</em>, and copy every move on a real cube.</li>
+          <li data-only="2" data-i18n="rub.try.3b">Scramble the cube and guess: how many moves are needed at least? Then press <em>Fastest way</em> and copy every move on a real cube.</li>
           <li data-i18n="rub.try.4">Twist a corner, then ask the helper to solve the cube. What does it say? Now twist the same corner twice more.</li>
           <li data-i18n="rub.try.5">Flip an edge, turn the top a little, then flip an edge again. Can the cube be solved now?</li>
           <li data-i18n="rub.try.6">Scramble the cube and watch the hidden rules while you turn. Do they ever break?</li>
@@ -388,7 +400,7 @@
           <p style="margin-top:10px" data-i18n="rub.old.p1">The number of positions is</p>
           <div class="formula">8! · 3⁷ · 12! · 2¹¹ / 2 = 43 252 003 274 489 856 000</div>
           <p data-i18n="rub.old.p2">If you take a cube apart and put it back together at random, there are 12 times more ways (3 × 2 × 2): only 1 in 12 of them can be solved.</p>
-          <p data-i18n="rub.old.p3"><strong>God's number</strong> is 20: in 2010, a team used Google's computers to show that every position can be solved in 20 moves or fewer (counting half turns as one move). Our beginner's method needs about 100 to 200 moves, and that's fine!</p>
+          <p data-i18n="rub.old.p3"><strong>God's number</strong> is 20: in 2010, a team used Google's computers to show that every position can be solved in 20 moves or fewer (counting half turns as one move). Our beginner's method needs about 100 to 200 moves, and that's fine! For the 2×2, God's number is 11: its <em>Fastest way</em> button looks at all 3.7 million positions to find the shortest way.</p>
           <p data-i18n="rub.old.p4">All the cube's moves together form a <strong>group</strong>, the mathematics of symmetry. Physicists use the same mathematics to describe crystals and the particles inside atoms. The longest a sequence can take to come back is 1260 repeats: try <code>R U2 D' B D'</code>.</p>
           <p data-i18n="rub.old.p5">Recipes like <code>R' D' R D</code> are called <strong>commutators</strong>: do A, do B, undo A, undo B. They change only a few pieces, which is why most solving methods are built from them.</p>
         </details>
@@ -401,11 +413,13 @@
   </footer>
 
   <script src="../../assets/js/site.js?v=999576fb"></script>
-  <script src="i18n.js?v=7b903f56"></script>
+  <script src="i18n.js?v=eccefcaa"></script>
   <script src="cube.js?v=94c3ce00"></script>
+  <script src="two.js?v=fd283d05"></script>
   <script src="big.js?v=3698869d"></script>
   <script src="pyra.js?v=7ba0af04"></script>
-  <script src="rubik.js?v=94dc4a23"></script>
+  <script src="arrows.js?v=b175eef9"></script>
+  <script src="rubik.js?v=8c82d2f5"></script>
   <script src="scan.js?v=4b865a1e"></script>
 </body>
 </html>

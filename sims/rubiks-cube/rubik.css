@@ -26,6 +26,22 @@
 
 .btn.small { padding: 5px 12px; font-size: 0.85rem; }
 
+/* The 2×2's two ways to solve it: equal cards, side by side or stacked */
+.solve-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+}
+.solve-card {
+  display: flex; flex-direction: column;
+  padding: 8px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-2);
+  text-align: center;
+}
+/* Room for two lines, so that both buttons stay the same size in every language. */
+.solve-card .btn.primary { flex: none; width: 100%; min-height: 66px; padding: 8px 6px; font-size: 1.05rem; line-height: 1.25; }
+
 .panel h3.sub { font-size: 1rem; margin: 16px 0 4px; }
 
 /* Help box under the cube */

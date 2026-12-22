@@ -1,6 +1,8 @@
 // The Rubik's cube page: drawing and turning the puzzle, the solving helper, painting a
 // real one, the hidden rules, the repeat experiment and the counting section.
 // Five puzzles: the 2×2, 3×3 (cube.js), 4×4 and 5×5 (big.js), and the Pyraminx (pyra.js).
+// The 2×2's helper has two ways: the beginner's method (cube.js) or a shortest solution
+// (two.js), whose table is built in the background while the 2×2 is chosen.
 (() => {
   'use strict';
 
@@ -233,7 +235,13 @@
       }
     }
 
-    if (next) drawArrowCube(next, f, n, view, proj, facing);
+    if (next) {
+      const mv = P.parseMove(next);
+      const a = Arrows.cube(hl, n, eyeAt(D));
+      // The turning face's letter, as the move list writes it from this side.
+      const face = relLetter(mv.up || mv.face);
+      drawArrow(a, mv.inner, mv.k === 2, mv.inner ? face.toLowerCase() : face, (p) => proj(view(p)), w, h);
+    }
   }
 
   function path(pts) {
@@ -243,47 +251,126 @@
     ctx.closePath();
   }
 
-  // A curved arrow: centre c, in the plane of unit vectors u, v; dir −1 = clockwise.
-  function arrow(c, u, v, rad, dir, f, half, inner, view, proj) {
-    const pts = [];
-    for (let i = 0; i <= 40; i++) {
-      const a = 2.2 + dir * i / 40 * Math.PI * 1.45;
-      pts.push(proj(view(vadd(c, vmul(u, Math.cos(a) * rad), vmul(v, Math.sin(a) * rad)))));
-    }
-    const drawIt = (color, width) => {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (const p of pts) ctx.lineTo(p[0], p[1]);
-      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
-      ctx.stroke();
-      const [x1, y1] = pts[pts.length - 3], [x2, y2] = pts[pts.length - 1];
-      const ang = Math.atan2(y2 - y1, x2 - x1), s = f * 0.32;
-      ctx.beginPath();
-      ctx.moveTo(x2 + Math.cos(ang) * s * 0.6, y2 + Math.sin(ang) * s * 0.6);
-      ctx.lineTo(x2 + Math.cos(ang + 2.4) * s, y2 + Math.sin(ang + 2.4) * s);
-      ctx.lineTo(x2 + Math.cos(ang - 2.4) * s, y2 + Math.sin(ang - 2.4) * s);
-      ctx.closePath();
-      ctx.fillStyle = color; ctx.fill();
-      if (width > 6) { ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke(); }
-    };
-    drawIt('rgba(0,0,0,0.75)', f * 0.16);
-    drawIt(inner ? '#3ec9ff' : '#ff7a1a', f * 0.09);
-    if (half) {
-      const [lx, ly] = proj(view(c));
-      ctx.font = `800 ${Math.round(f * 0.5)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-      ctx.strokeText('×2', lx, ly); ctx.fillStyle = '#fff'; ctx.fillText('×2', lx, ly);
-    }
+  // ---------- The helper's arrows ----------
+  // arrows.js says where they go; here they are drawn. Their size follows the canvas, not the
+  // little cubes, so that they look the same on all five puzzles.
+
+  // Where the viewer is, in puzzle coordinates: the view's two turns, undone.
+  const eyeAt = (D) => rotF(rotF([0, 0, D], 0, -S.pitch), 1, -S.yaw);
+
+  const layer = document.createElement('canvas');      // for see-through arrows
+  const layerCtx = layer.getContext('2d');
+  // Paint on a spare canvas, then lay it on faintly as one piece, so that overlaps don't show.
+  function faded(alpha, paint) {
+    if (layer.width !== canvas.width || layer.height !== canvas.height) { layer.width = canvas.width; layer.height = canvas.height; }
+    layerCtx.setTransform(1, 0, 0, 1, 0, 0);
+    layerCtx.clearRect(0, 0, layer.width, layer.height);
+    layerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paint(layerCtx);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(layer, 0, 0);
+    ctx.restore();
   }
 
-  function drawArrowCube(m, f, n, view, proj, facing) {
-    const mv = P.parseMove(m);
-    const nrm = Cube.FACE_N[mv.up || mv.face];
-    const c = vmul(nrm, n / 2 + 0.03), rad = 0.31 * Math.max(n, 2) * (n > 3 ? 0.85 : 1);
-    if (!facing(view(c), view(nrm))) return;     // face turned away from us
-    const u = nrm[0] ? [0, 1, 0] : [1, 0, 0];
-    arrow(c, u, cross(nrm, u), rad, mv.k === -1 ? 1 : -1, Math.max(f, 22), mv.k === 2, !!mv.inner, view, proj);
+  // The point `len` pixels back from the end of a screen path, and the index just before it.
+  function backFromEnd(pts, len) {
+    for (let i = pts.length - 1; i > 0; i--) {
+      const a = pts[i - 1], b = pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d >= len && d > 0) return { i: i - 1, p: [b[0] + (a[0] - b[0]) * len / d, b[1] + (a[1] - b[1]) * len / d] };
+      len -= d;
+    }
+    return { i: 0, p: pts[0] };
+  }
+
+  function drawArrow(a, inner, half, letter, to, w, h) {
+    const size = Math.min(w, h);
+    const lw = Math.max(2.5, Math.min(5.5, size * 0.01));
+    const color = inner ? '#3ec9ff' : '#ffb057';
+    const pts = a.pts.map(to), tip = pts[pts.length - 1];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    // A path seen nearly end on gets a slightly smaller head, never a tiny one.
+    const len = lw * Math.max(2.8, Math.min(3.75, total * 0.4 / lw)), wide = len * 0.46;
+    // The head points along the last stretch of the path, not just its last two points.
+    let from = backFromEnd(pts, len).p;
+    for (let i = pts.length - 2; i >= 0 && Math.hypot(tip[0] - from[0], tip[1] - from[1]) < 1; i--) from = pts[i];
+    const d = Math.hypot(tip[0] - from[0], tip[1] - from[1]) || 1;
+    const dx = (tip[0] - from[0]) / d, dy = (tip[1] - from[1]) / d;
+    const base = [tip[0] - dx * len, tip[1] - dy * len];
+    const head = [tip, [base[0] - dy * wide, base[1] + dx * wide], [base[0] + dy * wide, base[1] - dx * wide]];
+    // The shaft stops inside the head, so that no line pokes out of the tip.
+    const cut = backFromEnd(pts, len * 0.8).i;
+    const shaft = pts.slice(0, cut + 1).concat([[tip[0] - dx * len * 0.8, tip[1] - dy * len * 0.8]]);
+
+    // Parts of a Pyraminx ring that are behind the puzzle.
+    const behind = (i) => !!(a.hidden && a.hidden[i]);
+    const runs = [];
+    let run = null;
+    for (let i = 1; i < shaft.length; i++) {
+      if (behind(i - 1) || behind(Math.min(i, cut))) { run = null; continue; }
+      if (!run) runs.push(run = [shaft[i - 1]]);
+      run.push(shaft[i]);
+    }
+
+    // A see-through arrow is dashed, so that it isn't taken for a turn of the face in front.
+    // The dashes are counted from the head end, so that the last one always meets the head.
+    const through = a.kind === 'through';
+    const dash = lw * 1.2, period = dash + lw * 2.4 + 3;
+    let shaftLen = 0;
+    for (let i = 1; i < shaft.length; i++) shaftLen += Math.hypot(shaft[i][0] - shaft[i - 1][0], shaft[i][1] - shaft[i - 1][1]);
+
+    const paint = (g, lines, withHead) => {
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      for (const [style, extra] of [['rgba(0,0,0,0.85)', 3], [color, 0]]) {
+        g.strokeStyle = style; g.fillStyle = style;
+        g.lineWidth = lw + extra;
+        g.setLineDash(through ? [dash, period - dash] : []);
+        g.lineDashOffset = period - (((shaftLen - dash) % period) + period) % period;
+        for (const line of lines) {
+          g.beginPath();
+          line.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+          g.stroke();
+        }
+        g.setLineDash([]);
+        if (!withHead) continue;
+        g.beginPath();
+        head.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+        g.closePath();
+        g.fill();
+        if (extra) { g.lineWidth = extra; g.stroke(); }
+      }
+    };
+
+    ctx.save();
+    if (through) faded(0.75, (g) => paint(g, [shaft], true));
+    else if (a.hidden && a.hidden.some(Boolean)) {
+      faded(0.25, (g) => paint(g, [shaft], true));       // only the tail of a Pyraminx ring
+      paint(ctx, runs, !behind(a.pts.length - 1));
+    } else paint(ctx, [shaft], true);
+
+    // A pill in the gap: the letter of what turns for a see-through arrow, ×2 for a half turn.
+    const text = [through ? letter : '', half ? '×2' : ''].filter(Boolean).join(' ');
+    if (text) {
+      const [x, y] = to(a.label);
+      const fs = Math.round(Math.max(12, Math.min(15, size * 0.032)));
+      ctx.font = `700 ${fs}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const side = Math.max(0, ctx.measureText(text).width / 2 - 1);
+      ctx.beginPath();                                   // a short fat line makes the pill
+      ctx.moveTo(x - side, y);
+      ctx.lineTo(x + side + 0.01, y);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = fs + 6;
+      ctx.strokeStyle = 'rgba(12,14,19,0.9)';
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(text, x, y + 1);
+    }
+    ctx.restore();
   }
 
   // ---------- Drawing the Pyraminx ----------
@@ -337,12 +424,9 @@
       }
     }
     if (next) {
-      const mv = Pyra.parseMove(next), ax = Pyra.VERT[mv.up];
-      const c = vmul(ax, mv.tip ? 0.98 : 0.72);
-      const u0 = Math.abs(ax[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-      const u = (() => { const x = cross(ax, u0); const l = Math.hypot(...x); return vmul(x, 1 / l); })();
-      const v = cross(ax, u);
-      arrow(c, u, v, mv.tip ? 0.2 : 0.42, mv.k === -1 ? 1 : -1, f * 0.22, false, mv.tip, view, proj);
+      const mv = Pyra.parseMove(next);
+      const a = Arrows.pyra(hl, mv.tip, eyeAt(D), Object.values(Pyra.VERT));
+      drawArrow(a, mv.tip, false, mv.face, (p) => proj(view(p)), w, h);
     }
   }
 
@@ -408,7 +492,12 @@
 
   // Any move the player makes stops the helper and the repeat experiment.
   function userTakesOver() {
-    if (S.help) { stopHelp(); msg(t('You turned the cube yourself, so the helper stopped. Press "Solve it step by step" to start again.')); }
+    cancelWait();
+    if (S.help) {
+      stopHelp();
+      msg(two() ? t('You turned the cube yourself, so the helper stopped. Press "Learn the method" or "Fastest way" to start again.')
+        : t('You turned the cube yourself, so the helper stopped. Press "Solve it step by step" to start again.'));
+    }
     if (S.repeat) stopRepeat();
   }
 
@@ -446,7 +535,7 @@
   }
 
   function reset() {
-    stopHelp(); stopRepeat();
+    cancelWait(); stopHelp(); stopRepeat();
     if (S.paint != null) endPaint(false);
     S.queue = []; S.anim = null;
     S.cube = P.solved(); S.base = P.solved(); S.history = [];
@@ -495,6 +584,7 @@
 
   function repair() {
     if (S.paint != null || busy()) return;
+    cancelWait();
     if (!S.history.some((h) => h.type === 'tamper')) { msg(t('Nothing to fix: every piece was put back properly.')); return; }
     userTakesOver();
     S.history = S.history.filter((h) => h.type === 'move');
@@ -505,13 +595,47 @@
 
   // ---------- The helper ----------
 
-  function startHelp() {
+  // "Fastest way" pressed before its table is ready: we wait for it. Anything else the
+  // player does calls cancelWait(), so that no help pops up later.
+  let waiting = false;
+  function cancelWait() {
+    if (!waiting) return;
+    waiting = false;
+    msg('');                             // takes "Thinking…" off the screen
+  }
+
+  // The 2×2's table is built a little at a time, so that the page never freezes. There is
+  // only ever one such loop; it rests when another puzzle is chosen.
+  let building = false;
+  function buildTable() {
+    if (building || Two.ready()) return;
+    building = true;
+    const slice = () => {
+      if (!two()) { building = false; return; }
+      if (!Two.work(12)) { setTimeout(slice, 8); return; }
+      building = false;
+      if (waiting) { waiting = false; startHelp(true); }
+    };
+    setTimeout(slice, 0);
+  }
+
+  // fast: a shortest solution instead of the beginner's method (2×2 only).
+  function startHelp(fast) {
     if (S.paint != null) return;
+    cancelWait();
     if (S.repeat) stopRepeat();
     if (busy()) return;
     if (P.isSolved(S.cube)) { msg(t('It is already solved! Scramble it first, or paint your own cube.')); return; }
     if (P.check(S.cube).length) {
       msg(t('This cube can never be solved by turning: a piece was put back wrong. Press "Put it back together properly" first.'));
+      return;
+    }
+    stopHelp();
+    fast = fast && two();
+    if (fast && !Two.ready()) {
+      msg(t('Thinking…'));
+      waiting = true;
+      buildTable();
       return;
     }
     // Puzzles with nothing fixed to hold on to (2×2, 4×4, Pyraminx) are first turned whole,
@@ -525,14 +649,14 @@
     if (slow) msg(t('Thinking…'));
     setTimeout(() => {
       let res;
-      try { res = P.solve(S.cube); } catch (e) { msg(t('Sorry, the helper got stuck on this one.')); return; }
+      try { res = fast ? Two.solve(S.cube) : P.solve(S.cube); } catch (e) { msg(t('Sorry, the helper got stuck on this one.')); return; }
       if (res.problems) {
         msg(t('This cube can never be solved by turning: a piece was put back wrong. Press "Put it back together properly" first.'));
         return;
       }
       const flat = [];
       res.steps.forEach((s, chunk) => s.moves.forEach((rel, i) => flat.push({ chunk, i, rel, abs: s.abs[i], front: s.front, stage: s.stage })));
-      S.help = { steps: res.steps, flat, pos: 0, playing: false, wait: 0, stopAt: null };
+      S.help = { steps: res.steps, flat, fast, pos: 0, playing: false, wait: 0, stopAt: null };
       msg(turned === 'corner'
         ? t('First, turn the whole cube in your hands so that the white, blue and red corner is at the bottom back left, with white facing down. The screen cube did the same.')
         : turned === 'pyra'
@@ -559,21 +683,29 @@
     if (!item) return;
     if (item.front !== S.front) setFront(item.front, false);
     enqueue([item.abs], { done: () => {
+      if (S.help !== H) return;          // stopped while this move was still turning
       H.pos++;
       const nxt = H.flat[H.pos];
       if (nxt && nxt.chunk !== item.chunk) H.wait = 0.9;
       if (H.stopAt != null && (!nxt || nxt.chunk !== item.chunk)) { H.playing = false; H.stopAt = null; }
+      // Turn the cube at once if the next recipe is read from another side, so that the
+      // letters on screen match the text.
+      if (nxt && nxt.front !== S.front) setFront(nxt.front, false);
       if (!nxt) finishHelp();
       renderHelp();
     }, helper: true });
   }
 
   function finishHelp() {
-    const n = S.help.flat.length;
+    const n = S.help.flat.length, fast = S.help.fast;
     S.help = null;
     renderHelp();
     msg(isPyra() ? t('Solved in {n} moves! Now try it on a real Pyraminx.', { n })
-      : t('Solved in {n} moves with the beginner\'s method! Now try it on a real cube.', { n }));
+      : fast ? (n === 1 ? t('Solved in one move, and there is no shorter way! Now try it on a real cube.')
+        : t('Solved in {n} moves, and there is no shorter way! Now try it on a real cube.', { n }))
+        // The big cubes don't use only the beginner's method.
+        : isBig() ? t('Solved in {n} moves! Now try it on a real cube.', { n })
+          : t('Solved in {n} moves with the beginner\'s method! Now try it on a real cube.', { n }));
   }
 
   function helpTick(dt) {
@@ -607,7 +739,9 @@
     const step = H.steps[item.chunk];
     const st = step.stage;
     let name, tip, title;
-    if (isPyra()) {
+    if (H.fast) {
+      title = t('Fastest way'); tip = t('There is no shorter way: the computer has looked at every position.');
+    } else if (isPyra()) {
       name = t(PYRA_STAGES[st - 1]); tip = t(PYRA_TIPS[st - 1]);
       title = t('Step {n} of 3: {name}', { n: st, name });
     } else if (isBig()) {
@@ -638,13 +772,14 @@
     }).join('');
     $('help-progress').textContent = t('Move {a} of {b}', { a: Math.min(H.pos + 1, H.flat.length), b: H.flat.length });
     $('help-play').textContent = H.playing ? t('Pause') : t('Play');
+    $('help-step').hidden = !!H.fast;     // the fastest way has no steps
   }
 
   // ---------- Painting a real cube ----------
 
   function startPaint() {
     if (S.paint != null) { endPaint(false); return; }
-    stopHelp(); stopRepeat();
+    cancelWait(); stopHelp(); stopRepeat();
     if (busy()) return;
     S.paintBackup = { cube: P.clone(S.cube), base: P.clone(S.base), history: S.history.slice() };
     S.paint = isPyra() ? 2 : 0;
@@ -698,7 +833,8 @@
     S.base = P.clone(S.cube);
     S.history = [];
     endPaint(true);
-    msg(t('Your cube is ready! Press "Solve it step by step" and follow along.'));
+    msg(two() ? t('Your cube is ready! Press "Learn the method" or "Fastest way" and follow along.')
+      : t('Your cube is ready! Press "Solve it step by step" and follow along.'));
   }
 
   // A puzzle read by the camera scanner (scan.js).
@@ -712,7 +848,8 @@
       afterChange();
       msg(isPyra()
         ? t('Scanned! Check that the screen Pyraminx looks like yours, then press "Solve it step by step".')
-        : t('Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".'));
+        : two() ? t('Scanned! Check that the screen cube looks like yours, then press "Learn the method" or "Fastest way".')
+          : t('Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".'));
       return;
     }
     startPaint();                       // Cancel goes back to the cube from before the scan
@@ -723,7 +860,7 @@
   }
 
   function stopAll() {
-    stopHelp(); stopRepeat();
+    cancelWait(); stopHelp(); stopRepeat();
     if (S.paint != null) endPaint(false);
     msg('');
   }
@@ -790,6 +927,7 @@
 
   function startRepeat() {
     if (S.paint != null) return;
+    cancelWait();
     const seq = P.parseSeq($('rep-seq').value);
     if (!seq || !seq.length) {
       $('rep-out').textContent = isPyra() ? t("Use the letters U L R B (u l r b for the tips), with ' for backwards.")
@@ -1054,7 +1192,7 @@
   function setSize(n, quiet) {
     n = n === 'pyra' ? 'pyra' : SIZES.includes(+n) ? +n : 3;
     if (window.RubikScan && RubikScan.state.on) $('scan-cancel').click();
-    stopHelp(); stopRepeat();
+    cancelWait(); stopHelp(); stopRepeat();
     if (S.paint != null) endPaint(false);
     S.size = n;
     document.documentElement.dataset.cube = String(n);
@@ -1076,7 +1214,8 @@
     // Get the solver's tables ready while the player looks around.
     setTimeout(() => {
       if (S.size !== n) return;
-      if (isPyra()) Pyra.table();
+      if (two()) buildTable();
+      else if (isPyra()) Pyra.table();
       else if (isBig()) { for (const k of (n === 5 ? ['pc', 'xc', 'wing'] : ['xc', 'wing'])) Big.cycles(n, k); }
     }, 400);
   }
@@ -1130,7 +1269,9 @@
   $('view-reset').addEventListener('click', resetView);
   $('labels').addEventListener('change', (e) => { S.labels = e.target.checked; S.dirty = true; draw(); });
   $('speed').addEventListener('change', (e) => { S.speed = +e.target.value; });
-  $('solve').addEventListener('click', startHelp);
+  $('solve').addEventListener('click', () => startHelp(false));
+  $('solve-learn').addEventListener('click', () => startHelp(false));
+  $('solve-fast').addEventListener('click', () => startHelp(true));
   $('help-next').addEventListener('click', () => { if (S.help) { S.help.playing = false; S.help.stopAt = null; helpNext(); renderHelp(); } });
   $('help-play').addEventListener('click', togglePlay);
   $('help-step').addEventListener('click', () => { if (S.help && !busy()) { S.help.playing = true; S.help.stopAt = S.help.pos; S.help.wait = 0; renderHelp(); } });
