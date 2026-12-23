@@ -48,4 +48,4 @@ Then open http://localhost:8000.
 1. Create a folder `sims/<name>/` with an `index.html` that links `../../assets/style.css`.
 2. Add a card for it in the root `index.html`.
 
-All links are relative, so the site works both at `https://gkohnen.github.io/` and in a project repository such as `https://gkohnen.github.io/sciencesim/`.
+All links are relative, so the site works both at `https://gkohnen.github.io/` and in a project repository such as `https://gkohnen.github.io/ScienceSim/`.
