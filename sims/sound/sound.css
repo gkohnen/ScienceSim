@@ -1,0 +1,199 @@
+/* Styles specific to "See the sound". */
+
+[hidden] { display: none !important; }
+
+.big-q { font-size: clamp(1.2rem, 4.5vw, 1.7rem); font-weight: 800; line-height: 1.25; }
+.sim-title p.big-q { color: var(--text); }
+
+/* ---------- Mute button and tabs ---------- */
+.sound-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; }
+.sound-bar .hint { flex: 1 1 220px; margin: 0; line-height: 1.3; }
+.mute { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 1.05rem; border: 2px solid var(--accent); }
+.mute:hover { border-color: var(--accent); }
+.mute[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.mute svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.mute .spk { fill: currentColor; stroke: none; }
+.mute .cross, .mute[aria-pressed="true"] .waves { display: none; }
+.mute[aria-pressed="true"] .cross { display: inline; }
+/* The small one, on the picture: only where the picture stays at the top (see the end). */
+.mini-mute {
+  display: none;
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 1;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+  color: #e8ecf8;
+  background: rgba(16, 21, 35, 0.75);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.mini-mute:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
+
+.mode {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 10px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mode-btn {
+  min-height: 48px;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.mode-btn + .mode-btn { border-left: 2px solid var(--accent); }
+.mode-btn[aria-checked="true"] { background: var(--accent); color: var(--accent-text); }
+.mode-btn:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
+
+/* ---------- Picture ---------- */
+.snd-sim { margin-top: 10px; }
+.snd-left { min-width: 0; }
+#stage { scroll-margin-top: 6px; }
+/* The pictures have their own dark colours, the same in light and dark mode. */
+.stage canvas.snd-scene { aspect-ratio: auto; height: 260px; background: #101523; }
+.stage canvas.snd-scene.big { height: 340px; }
+.stage canvas.snd-graph { aspect-ratio: auto; height: 170px; background: #101523; border-top: 1px solid #2d3343; }
+
+.ear-bar { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 0.85rem; font-weight: 600; background: #101523; color: #e8ecf8; }
+.ear-track { flex: 1; min-width: 40px; height: 12px; border: 1px solid #5c6478; border-radius: 6px; overflow: hidden; }
+.ear-fill { width: 0; height: 100%; background: #2ee6c8; }
+.ear-bar strong { min-width: 3.5em; }
+
+.msg {
+  min-height: 4.4em; /* room for the answers, so the page doesn't jump */
+  padding: 8px 12px;
+  line-height: 1.3;
+  border-top: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  background: var(--surface-2);
+}
+.msg:empty { border-left-color: transparent; background: transparent; }
+.msg p { margin: 0; }
+.msg p + p { margin-top: 4px; }
+.msg p:first-child { font-weight: 700; }
+
+.snd-notes { margin-top: 6px; }
+.snd-note { margin: 0; padding: 3px 12px; font-size: 0.85rem; line-height: 1.35; color: var(--muted); }
+.snd-note strong { color: var(--text); }
+.snd-safe { font-size: 0.95rem; }
+
+/* ---------- Controls ---------- */
+.snd-panel .readouts { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.question { margin: 0 0 8px; font-size: 1.1rem; font-weight: 800; line-height: 1.25; min-height: 2.5em; }
+.guess { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border-radius: 12px; margin-bottom: 8px; }
+.guess:empty { display: none; }
+.guess-btn { min-height: 52px; padding: 6px 3px; border-width: 2px; font-size: 0.9rem; line-height: 1.2; }
+.guess-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.guess-btn[aria-disabled="true"] { cursor: default; }
+.guess-btn[aria-disabled="true"][aria-pressed="false"] { opacity: 0.5; }
+.guess.nudge { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.guess-hint { margin: 0 0 8px; font-weight: 700; text-align: center; }
+.guess-hint:empty { display: none; }
+.btn { min-height: 44px; touch-action: manipulation; }
+.btn.primary { min-height: 56px; }
+.btn:focus-visible, .chip:focus-visible, .key:focus-visible, input[type="range"]:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.snd-panel .vol { margin: 4px 0 10px; }
+.ctl-label { font-weight: 600; font-size: 0.95rem; }
+.snd-panel .control { margin: 10px 0 0; }
+.snd-panel input[type="range"] { display: block; min-height: 44px; }
+.snd-panel .num { min-height: 1.4em; }
+
+/* Eight white piano keys, with the black ones only painted on. */
+.keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; padding: 3px; background: #1c2230; border-radius: 10px; }
+.key {
+  position: relative;
+  height: 84px;
+  padding: 0 0 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font: 700 0.9rem/1 system-ui, sans-serif;
+  color: #1c2230;
+  background: #fff;
+  border: 0;
+  border-radius: 0 0 7px 7px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.key.black::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: -32%;
+  width: 62%;
+  height: 46%;
+  background: #1c2230;
+  border-radius: 0 0 4px 4px;
+  pointer-events: none;
+}
+.key[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+
+.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+.chip {
+  min-height: 44px;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { border-color: var(--accent); font-weight: 700; }
+.air-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+
+.older { margin-top: 20px; }
+.older p { margin: 10px 0 0; }
+.older li { margin-bottom: 6px; }
+.formula { white-space: normal; }
+
+@media (max-width: 600px) {
+  .space-tip { display: none; }
+  .sim-title { padding-top: 12px; }
+  .sim-title p.big-q { font-size: 1.1rem; }
+  .sound-bar .hint { font-size: 0.8rem; }
+  .mode-btn { font-size: 0.82rem; }
+  .stage canvas.snd-scene { height: 170px; }
+  .stage canvas.snd-scene.big { height: 270px; }
+  .stage canvas.snd-graph { height: 118px; }
+  .msg { font-size: 0.92rem; min-height: 5.3em; }
+  .snd-note { font-size: 0.76rem; padding: 3px 10px; }
+  .snd-safe { font-size: 0.9rem; }
+  .readouts .readout { padding: 5px 8px; }
+  .snd-panel { padding: 12px 10px; }
+}
+
+/* One column: the picture stays at the top while the keys and sliders are used, so a child
+   always sees what it hears. Not on a low screen (a phone on its side): no room for both. */
+@media (max-width: 900px) and (min-height: 600px) {
+  .snd-sim { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .snd-left { display: contents; }
+  #stage { position: sticky; top: 0; z-index: 2; }
+  .mini-mute { display: flex; }
+  .snd-notes { margin-top: 0; }
+}
+
+/* A low screen (a small phone, or any phone on its side): the picture scrolls away, so there the
+   main mute button itself stays in the top corner. */
+@media (max-height: 599.98px) {
+  .sound-bar { display: contents; }
+  #mute { position: sticky; float: right; top: 4px; z-index: 3; margin: 6px 0 0 10px; padding: 0 10px; }
+  /* Only the icon, to cover as little as possible. Screen readers still read the words. */
+  #mute-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sound-bar .hint { padding-top: 6px; }
+  .mode { clear: both; }
+}

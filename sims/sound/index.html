@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="snd.title">See the sound · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:snd.meta" content="What is sound, and why is the Moon silent? Play a note, clap for an echo, count after lightning and take the air away.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="sound.css?v=5728a2d0">
+</head>
+<body data-sim="sound">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ See the sound</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="See the sound">See the sound</h1>
+      <p class="big-q" data-i18n="snd.question">What is sound, and why is the Moon silent?</p>
+    </section>
+
+    <div class="sound-bar">
+      <button type="button" class="btn mute" id="mute" aria-pressed="false">
+        <svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true">
+          <path class="spk" d="M2 8h6l8-6v20l-8-6H2z"/>
+          <path class="waves" d="M20 7q4 5 0 10M24 3q8 9 0 18"/>
+          <path class="cross" d="M20 8l9 9M29 8l-9 9"/>
+        </svg>
+        <span id="mute-text">Sound is on</span>
+      </button>
+      <p class="hint" data-i18n="snd.nosound">No sound? Check the volume and silent mode. The pictures show everything too.</p>
+    </div>
+
+    <div class="mode" id="modes" role="radiogroup" aria-label="Choose an experiment" data-i18n-attr="aria-label:snd.modes">
+      <button type="button" class="mode-btn" data-mode="note" role="radio" aria-checked="true" data-i18n="snd.tab.note">Play a note</button>
+      <button type="button" class="mode-btn" data-mode="echo" role="radio" aria-checked="false" tabindex="-1" data-i18n="snd.tab.echo">Echo</button>
+      <button type="button" class="mode-btn" data-mode="storm" role="radio" aria-checked="false" tabindex="-1" data-i18n="snd.tab.storm">Storm</button>
+      <button type="button" class="mode-btn" data-mode="air" role="radio" aria-checked="false" tabindex="-1" data-i18n="snd.tab.air">No air</button>
+    </div>
+
+    <div class="sim snd-sim">
+      <div class="snd-left">
+        <div class="stage" id="stage">
+          <canvas id="scene" class="snd-scene" role="img" aria-label=""></canvas>
+          <button type="button" class="mute mini-mute" id="mini-mute" aria-pressed="false">
+            <svg viewBox="0 0 32 24" width="26" height="20" aria-hidden="true">
+              <path class="spk" d="M2 8h6l8-6v20l-8-6H2z"/>
+              <path class="waves" d="M20 7q4 5 0 10M24 3q8 9 0 18"/>
+              <path class="cross" d="M20 8l9 9M29 8l-9 9"/>
+            </svg>
+          </button>
+          <div class="ear-bar" id="ear-bar" hidden>
+            <span data-i18n="snd.ear">What reaches your ear</span>
+            <div class="ear-track"><div class="ear-fill" id="ear-fill"></div></div>
+            <strong id="ear-word"></strong>
+          </div>
+          <canvas id="graph" class="snd-graph" role="img" data-i18n-attr="aria-label:snd.graphAria" aria-label="Graph of the air pressure along the tube"></canvas>
+          <div class="msg" id="msg" aria-live="polite"></div>
+        </div>
+        <div class="snd-notes">
+          <p class="snd-note tube-only" data-i18n="snd.note.graph"><strong>This line is a graph of the pressure.</strong> It is not the path of the air: the dots only move left and right.</p>
+          <p class="snd-note tube-only" data-i18n="snd.note.slow">Slow motion: 500 times slower than the real sound. For a voice, the real wobble of the air is about a million times smaller.</p>
+          <p class="snd-note echo-only" data-i18n="snd.note.echo" hidden>Drawn not to scale. Time is real. This echo is louder than a real one would be.</p>
+          <p class="snd-note snd-safe storm-only" data-i18n="snd.storm.safe" hidden><strong>Real storm?</strong> Go indoors, even if the thunder is still far away.</p>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel snd-panel">
+          <p class="question" id="question"></p>
+          <div class="guess" id="guess" role="group" aria-label="Your guess" data-i18n-attr="aria-label:snd.guess"></div>
+          <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+          <div class="buttons"><button type="button" class="btn primary" id="main"></button></div>
+          <p class="hint vol" data-i18n="snd.volume">Start with the volume of your device low.</p>
+
+          <div class="note-only">
+            <div class="keys" id="keys" role="group" aria-label="Piano keys" data-i18n-attr="aria-label:snd.keys"></div>
+            <div class="control">
+              <label for="pitch" class="ctl-label" data-i18n="snd.pitch">Low ↔ High</label>
+              <input type="range" id="pitch" min="0" max="240" step="1" value="120">
+              <div class="num" id="pitch-val"></div>
+            </div>
+            <div class="control">
+              <label for="loud" class="ctl-label" data-i18n="snd.loud">Soft ↔ Loud</label>
+              <input type="range" id="loud" min="0.05" max="1" step="0.01" value="0.25">
+            </div>
+            <div class="readouts">
+              <div class="readout"><span class="label" data-i18n="snd.r.freq">Frequency</span><span class="value" id="r-freq">–</span></div>
+              <div class="readout"><span class="label" data-i18n="snd.r.wave">One wave</span><span class="value" id="r-wave">–</span></div>
+              <div class="readout"><span class="label" data-i18n="snd.r.slow">In slow motion</span><span class="value" id="r-slow">–</span></div>
+            </div>
+          </div>
+
+          <div class="echo-only" hidden>
+            <div class="control">
+              <div class="control-head">
+                <label for="dist" data-i18n="snd.distance">How far is the cliff?</label>
+                <span class="num" id="dist-val"></span>
+              </div>
+              <input type="range" id="dist" min="20" max="700" step="0.5" value="343">
+              <div class="chips" id="quick">
+                <button type="button" class="chip" data-d="50"></button>
+                <button type="button" class="chip" data-d="171.5"></button>
+                <button type="button" class="chip" data-d="343"></button>
+                <button type="button" class="chip" data-d="686"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="air-only" hidden>
+            <div class="control">
+              <div class="control-head">
+                <label for="air" data-i18n="snd.air">Air left</label>
+                <span class="num" id="air-val"></span>
+              </div>
+              <input type="range" id="air" min="0" max="1000" step="1" value="0">
+              <div class="air-ends"><span data-i18n="snd.air.all">all the air</span><span data-i18n="snd.air.none">no air</span></div>
+            </div>
+          </div>
+
+          <p class="hint space-tip" data-i18n="snd.tip">Tip: you can press <kbd>Space</kbd> for the big button.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <ul>
+          <li data-i18n="snd.learn.1"><strong>Sound is a wobble that is passed on.</strong> The loudspeaker pushes the air, that air pushes the next bit of air, and so on.</li>
+          <li data-i18n="snd.learn.2"><strong>High or low</strong> is how fast it wobbles. <strong>Loud or soft</strong> is how far it wobbles. These are two different things.</li>
+          <li data-i18n="snd.learn.3">The air does <strong>not</strong> travel to your ear. Each bit of air only wobbles back and forth. The wave travels.</li>
+          <li data-i18n="snd.learn.4">Twice as fast is the same note, <strong>one octave higher</strong>.</li>
+          <li data-i18n="snd.learn.5">No air, nothing to pass the wobble on. That is why astronauts on the Moon talk by radio.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <p data-i18n="snd.try.intro">Guess first, then test!</p>
+        <ol>
+          <li data-i18n="snd.try.1">Find the two keys called C. What is the same? What is different?</li>
+          <li data-i18n="snd.try.2">Make a note louder without making it higher.</li>
+          <li data-i18n="snd.try.3">How far must the cliff be for an echo of exactly 1 second?</li>
+          <li data-i18n="snd.try.4">At the next real storm, count from indoors. How far away is it?</li>
+          <li data-i18n="snd.try.5">Hold a balloon in front of a loudspeaker, or touch your throat while you hum. You can <strong>feel</strong> sound, even without hearing it.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="panel older">
+      <details>
+        <summary data-i18n="For older scientists">For older scientists</summary>
+        <p data-i18n="snd.old.wave">The length of one wave is the speed divided by the frequency: 343 / 440 = 0.78 m.</p>
+        <div class="formula">λ = c / f</div>
+        <p data-i18n="snd.old.octave">One octave higher means twice the frequency.</p>
+        <div class="formula">f₂ = 2 f₁</div>
+        <p data-i18n="snd.old.echo">An echo goes there and back. Thunder only comes to you: 1000 / 343 = 2.9 seconds for each km.</p>
+        <div class="formula">t = 2d / c</div>
+        <p data-i18n="snd.old.air">For the same movement of the loudspeaker, the pressure of the sound is proportional to the density of the air. Half the air gives −6 dB, 1% of the air gives −40 dB.</p>
+        <p data-i18n="snd.old.temp">The speed of sound hardly changes when the air gets thinner at the same temperature. It depends on the temperature: 331 m/s at 0 °C, 343 m/s at 20 °C.</p>
+        <p data-i18n="snd.old.simple"><strong>What is simplified:</strong></p>
+        <ul>
+          <li data-i18n="snd.simple.dots">Each dot stands for a tiny clump of air. Real molecules also fly about in all directions at around 500 m/s (see the <a href="../particles/">particle box</a>).</li>
+          <li data-i18n="snd.simple.tube">The tube keeps the sound together. Outdoors it spreads out and gets weaker.</li>
+          <li data-i18n="snd.simple.wobble">The wobble is drawn equally big for high and low notes. Really, at the same pressure, a note one octave higher moves the air half as far.</li>
+          <li data-i18n="snd.simple.voice">For a voice (60 dB) at 440 Hz the air moves about 25 nanometres. Here that is drawn as about 25 mm: a million times bigger.</li>
+          <li data-i18n="snd.simple.soft">From soft to loud, the drawn wobble grows more slowly than the real sound, so that soft sounds can still be seen.</li>
+          <li data-i18n="snd.simple.slow">The picture is 500 times slower than real: 8 seconds of picture are only 0.016 seconds of sound.</li>
+          <li data-i18n="snd.simple.made">All sounds are made by the computer. The notes are pure tones; real instruments mix several. Your ears hear some pitches better than others, so some notes can seem louder.</li>
+          <li data-i18n="snd.simple.real">The clap, echo and thunder are not drawn in slow motion. The echo is too loud.</li>
+          <li data-i18n="snd.simple.moon">The Moon has a trace of gas, less than a trillionth of our air: far too thin to carry sound.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="snd.footer">Simplified: 500 times slower, wobble about a million times bigger, air as a few hundred dots.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=8f12de9e"></script>
+  <script src="i18n.js?v=be83c799"></script>
+  <script src="wave.js?v=97939ecf"></script>
+  <script src="audio.js?v=38d3d66c"></script>
+  <script src="sound.js?v=72567623"></script>
+</body>
+</html>
