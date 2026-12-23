@@ -70,6 +70,7 @@
       img.alt = t(faces === 4 ? 'Face {n} of 4' : 'Face {n} of 6', { n: p.step + 1 });
       const caption = el('figcaption', '', String(p.step + 1));
       if (!p.accepted) caption.textContent += ' ✕ ' + t('refused');
+      if (p.retaken) { fig.className = 'refused'; caption.textContent += ' ↺ ' + t('retaken'); }
       fig.append(img, caption);
       shots.appendChild(fig);
     }
@@ -114,12 +115,15 @@
     }));
   })();
 
+  // The picture now in use for a step.
+  const taken = (step) => rec.presses.filter((p) => !p.back && p.accepted && !p.retaken && p.step === step).pop();
+
   // ---------- Hooks called by scan.js ----------
 
   window.ScanDebug = {
     start: safe((puzzle, size) => {
       hide();
-      rec = { version: 1, puzzle, language: Site.lang, size, browser: browser(), camera: null, presses: [], result: null };
+      rec = { version: 2, puzzle, language: Site.lang, size, browser: browser(), camera: null, presses: [], result: null };
       active = true;
     }),
 
@@ -141,7 +145,7 @@
 
     // One press of "Got it". refusal: { seen, want } colour names, or null if accepted.
     // work holds the picture that was just sampled.
-    press: safe((step, samples, pose, quick, work, refusal) => {
+    press: safe((step, samples, pose, quick, work, refusal, lamp) => {
       if (!active) return;
       const last = rec.presses[rec.presses.length - 1];
       const entry = {
@@ -151,14 +155,25 @@
         pose: only(pose, ['cx', 'cy', 'side', 'ang', 'score']),
         samples: copy(samples),
         quick: samples.map((rgb) => quick(rgb)),
+        light: lamp ? lamp.t : null,          // the lamp divided out for what was shown
         picture: work.toDataURL('image/png'),
       };
       if (!refusal && last && !last.back && !last.accepted && last.step === step) entry.afterRefusal = true;
       rec.presses.push(entry);
     }),
 
-    back: safe((step) => {
-      if (active) rec.presses.push({ step, back: true });
+    // A sticker (its place in the picture) corrected by hand on the last picture of a step.
+    fix: safe((step, cell, color) => {
+      const p = active && taken(step);
+      if (p) (p.corrections = p.corrections || []).push({ cell, color });
+    }),
+
+    // The picture of a step is thrown away, to be taken again.
+    retake: safe((step) => {
+      if (!active) return;
+      const p = taken(step);
+      if (p) p.retaken = true;
+      rec.presses.push({ step, back: true });
     }),
 
     sorted: safe((before, after) => {
@@ -167,14 +182,15 @@
 
     // The end of the scan: the final colours per step, and the puzzle handed to useScan,
     // checked the same way as there.
-    done: safe((colours, puzzle) => {
+    done: safe((colours, puzzle, result) => {
       if (!active) return;
       active = false;
       const N = rec.puzzle;
       let problems;
       if (N === 'pyra') problems = Pyra.check(Pyra.placed(puzzle) ? puzzle : Pyra.normalize(puzzle));
       else problems = N > 3 ? Big.check(puzzle, N) : Cube.check(puzzle, N);
-      rec.result = Object.assign(rec.result || {}, { final: copy(colours), problems: problems.map((p) => p.code) });
+      const { hold, status, doubt } = result;
+      rec.result = Object.assign(rec.result || {}, { final: copy(colours), problems: problems.map((p) => p.code), status, hold, doubt });
       show();
     }),
   };

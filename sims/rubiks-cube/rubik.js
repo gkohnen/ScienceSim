@@ -59,6 +59,7 @@
     help: null,
     repeat: null,
     size: 3,                   // 2, 3, 4, 5 (cubes) or 'pyra'
+    marks: new Set(),          // stickers with a "?": the scanner wasn't sure of them
     dirty: true,
   };
   const two = () => S.size === 2;
@@ -205,7 +206,9 @@
         ctx.fill();
         ctx.stroke();
         if (it.lit) { ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = Math.max(1.5, f * 0.05); path(quad(0.47, 0.503)); ctx.stroke(); }
-        polys.push({ pts: body, set: fixedCentre(it.c) ? 'fixed' : (c) => { st.c = c; } });
+        const mark = markKey(it.c.p, d);
+        if (S.marks.has(mark)) question(sq, st.c);
+        polys.push({ pts: body, mark, set: fixedCentre(it.c) ? 'fixed' : (c) => { st.c = c; } });
         if (S.labels && fixedCentre(it.c)) {
           const [lx, ly] = proj(view(it.tr(vadd(it.at, vmul(d, 0.5)))));
           ctx.font = `700 ${Math.round(f * 0.42)}px system-ui, sans-serif`;
@@ -249,6 +252,25 @@
     ctx.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.closePath();
+  }
+
+  // A "?" on a sticker the camera scanner wasn't sure of.
+  const markKey = (p, n) => p.join() + '|' + n.join();
+  function question(pts, colour) {
+    let area = 0, x = 0, y = 0;
+    pts.forEach(([px, py], i) => {
+      const [qx, qy] = pts[(i + 1) % pts.length];
+      area += px * qy - qx * py;
+      x += px / pts.length; y += py / pts.length;
+    });
+    const size = Math.sqrt(Math.abs(area) / 2) * (pts.length === 3 ? 0.85 : 0.8);
+    if (size < 7) return;                              // seen almost edge on
+    const light = colour === 0 || colour === 1 || colour === 4 || colour === 6;
+    ctx.font = `800 ${Math.round(size)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = light ? '#111624' : '#fff';
+    ctx.fillText('?', x, y + size * 0.05);
   }
 
   // ---------- The helper's arrows ----------
@@ -407,7 +429,8 @@
       ctx.fill(); ctx.stroke();
       if (hl && hl.moving(it.i)) { ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2; path(shrink(0.9)); ctx.stroke(); }
       const i = it.i;
-      polys.push({ pts: body, set: (c) => { S.cube[i] = c; } });
+      if (S.marks.has(i)) question(shrink(0.78), S.cube[i]);
+      polys.push({ pts: body, mark: i, set: (c) => { S.cube[i] = c; } });
     }
     // Corner letters
     if (S.labels) {
@@ -460,6 +483,7 @@
   }
 
   function enqueue(moves, opts = {}) {
+    S.marks.clear();                     // turned: the question marks have had their time
     moves.forEach((m, i) => S.queue.push({
       m, record: opts.record !== false, dur: opts.dur != null ? opts.dur : S.speed, helper: !!opts.helper,
       done: i === moves.length - 1 ? opts.done : null,
@@ -520,6 +544,7 @@
     if (S.paint != null) return;
     userTakesOver();
     S.queue = [];
+    S.marks.clear();
     const moves = P.scramble();
     msg(t('Scramble:') + ' <code>' + moves.join(' ') + '</code>');
     enqueue(moves, { dur: S.speed ? Math.min(S.speed, isBig() ? 0.05 : 0.08) : 0 });
@@ -538,6 +563,7 @@
     cancelWait(); stopHelp(); stopRepeat();
     if (S.paint != null) endPaint(false);
     S.queue = []; S.anim = null;
+    S.marks.clear();
     S.cube = P.solved(); S.base = P.solved(); S.history = [];
     setFront('F');
     msg('');
@@ -568,6 +594,7 @@
   function tamper(kind) {
     if (S.paint != null || busy()) return;
     userTakesOver();
+    S.marks.clear();
     tamperOp(kind, false);
     S.history.push({ type: 'tamper', kind });
     const what = {
@@ -587,6 +614,7 @@
     cancelWait();
     if (!S.history.some((h) => h.type === 'tamper')) { msg(t('Nothing to fix: every piece was put back properly.')); return; }
     userTakesOver();
+    S.marks.clear();
     S.history = S.history.filter((h) => h.type === 'move');
     S.cube = P.apply(P.clone(S.base), S.history.map((h) => h.m));
     msg(t('Fixed! The cube now has all its pieces the right way round, as if you had only turned it.'));
@@ -631,6 +659,8 @@
       return;
     }
     stopHelp();
+    S.marks.clear();
+    S.dirty = true;
     fast = fast && two();
     if (fast && !Two.ready()) {
       msg(t('Thinking…'));
@@ -781,7 +811,7 @@
     if (S.paint != null) { endPaint(false); return; }
     cancelWait(); stopHelp(); stopRepeat();
     if (busy()) return;
-    S.paintBackup = { cube: P.clone(S.cube), base: P.clone(S.base), history: S.history.slice() };
+    S.paintBackup = { cube: P.clone(S.cube), base: P.clone(S.base), history: S.history.slice(), marks: new Set(S.marks) };
     S.paint = isPyra() ? 2 : 0;
     setFront('F');
     $('paint-box').hidden = false;
@@ -795,10 +825,12 @@
   function endPaint(keep) {
     if (!keep && S.paintBackup) {
       S.cube = S.paintBackup.cube; S.base = S.paintBackup.base; S.history = S.paintBackup.history;
+      S.marks = S.paintBackup.marks;
     }
     S.paint = null;
     S.paintBackup = null;
     $('paint-box').hidden = true;
+    $('paint-scan').hidden = true;
     $('paint').textContent = t('Paint the colours');
     canvas.classList.remove('painting');
     afterChange();
@@ -832,31 +864,75 @@
     if (problems.length) { showPaintProblems(problems); return; }
     S.base = P.clone(S.cube);
     S.history = [];
+    S.marks.clear();
     endPaint(true);
     msg(two() ? t('Your cube is ready! Press "Learn the method" or "Fastest way" and follow along.')
       : t('Your cube is ready! Press "Solve it step by step" and follow along.'));
   }
 
-  // A puzzle read by the camera scanner (scan.js).
-  function useScan(cube) {
+  // A puzzle read by the camera scanner (scan.js). result says how sure it is and how the
+  // puzzle was held: see readScan().
+  function useScan(cube, result = {}) {
     S.queue = []; S.anim = null;
-    if (isPyra() && !Pyra.placed(cube)) cube = Pyra.normalize(cube);   // held another way round
+    if (S.paint != null) endPaint(false);      // "Paint the colours" was pressed during the scan
+    S.marks.clear();
+    // The stickers the scanner wasn't sure of, as places on the screen puzzle.
+    const doubt = result.doubt || [];
+    let marks = doubt.map(({ step, cell }) => {
+      if (isPyra()) return RubikScan.PSTEPS[step].spots[cell];
+      const side = RubikScan.STEPS[step];
+      return markKey(RubikScan.cellPos(side, cell, S.size), side.n);
+    });
+    if (isPyra() && !Pyra.placed(cube)) {      // held another way round
+      // Every sticker gets its own number object, so that the marks can follow it.
+      const own = cube.map((c) => new Number(c));
+      const turned = Pyra.normalize(own);
+      marks = marks.map((i) => turned.indexOf(own[i]));
+      cube = turned.map(Number);
+    }
     const problems = P.check(cube);
-    if (!problems.length) {
+    if (!problems.length && result.status !== 'bad' && result.status !== 'none') {
       S.cube = cube; S.base = P.clone(cube); S.history = [];
+      S.marks = new Set(marks);
       setFront('F');
       afterChange();
-      msg(isPyra()
-        ? t('Scanned! Check that the screen Pyraminx looks like yours, then press "Solve it step by step".')
-        : two() ? t('Scanned! Check that the screen cube looks like yours, then press "Learn the method" or "Fastest way".')
-          : t('Scanned! Check that the screen cube looks like yours, then press "Solve it step by step".'));
+      const ending = isPyra() ? t('Check that the screen Pyraminx looks like yours, then press "Solve it step by step".')
+        : two() ? t('Check that the screen cube looks like yours, then press "Learn the method" or "Fastest way".')
+          : t('Check that the screen cube looks like yours, then press "Solve it step by step".');
+      msg(scanOpening(result) + ' ' + ending);
       return;
     }
     startPaint();                       // Cancel goes back to the cube from before the scan
     S.cube = cube;
+    S.marks = new Set(marks);
+    $('paint-scan').hidden = false;
     showPaintProblems(problems);
-    msg(t('Scanned! Some colours look wrong. Tap the stickers that differ from your cube to fix them, then press "Check my cube".'));
+    msg(result.status === 'none' ? t('Tap the stickers that differ from your cube to fix them, then press "Check my cube".')
+      : isPyra() ? t('These four pictures don\'t make a real Pyraminx. Compare the stickers with your Pyraminx, above all the ones with a question mark. Tap to fix them, then press "Check my cube".')
+        : t('These six pictures don\'t make a real cube. Compare the stickers with your cube, above all the ones with a question mark. Tap to fix them, then press "Check my cube".'));
     afterChange();
+  }
+
+  // What really happened during the scan.
+  function scanOpening({ status, doubt = [], hold }) {
+    if (status === 'repaired' || doubt.length) {
+      const guess = doubt.length === 1 ? t('Scanned! I had to guess 1 sticker. It has a question mark: check it.')
+        : t('Scanned! I had to guess {n} stickers. They have a question mark: check them.', { n: doubt.length });
+      // To check them, the cube must be held the way the screen shows it.
+      return hold && hold.whiteUp ? guess + ' ' + t('Now hold your cube with yellow on top and green in front, like on the screen.') : guess;
+    }
+    if (!hold) return t('Scanned!');
+    if (hold.whiteUp) return t('Scanned! You held the cube with white on top. No problem: now hold it with yellow on top and green in front, like on the screen.');
+    if (hold.flip) return t('Scanned! Your camera shows everything mirrored. No problem: I worked it out.');
+    const turned = hold.rot.map((r, i) => (r ? i + 1 : 0)).filter(Boolean);
+    if (turned.length === 1) return t('Scanned! Picture {n} was turned. No problem: I turned it back.', { n: turned[0] });
+    if (turned.length) return t('Scanned! Some pictures were turned. No problem: I turned them back.');
+    if (hold.dir < 0) {
+      return isPyra() ? t('Scanned! You turned the Pyraminx the other way. No problem: I worked it out.')
+        : t('Scanned! You turned the cube the other way. No problem: I worked it out.');
+    }
+    if (hold.swap) return t('Scanned! You showed the bottom before the top. No problem: I worked it out.');
+    return t('Scanned!');
   }
 
   function stopAll() {
@@ -868,6 +944,7 @@
   function paintGrey() {
     if (isPyra()) S.cube = S.cube.map(() => Cube.GREY);
     else for (const c of S.cube) if (shown(c) && !fixedCentre(c)) for (const s of c.s) s.c = Cube.GREY;
+    S.marks.clear();
     afterChange();
   }
 
@@ -878,6 +955,7 @@
       if (!p.set) return;
       if (p.set === 'fixed') { msg(t("The centres can't be painted: they never move. Turn your cube so it matches them.")); return; }
       p.set(S.paint);
+      S.marks.delete(p.mark);
       msg('');
       afterChange();
       return;
@@ -1204,6 +1282,7 @@
     try { localStorage.setItem('rub.size', String(n)); } catch (e) { /* private mode */ }
     S.queue = []; S.anim = null;
     S.cube = P.solved(); S.base = P.solved(); S.history = [];
+    S.marks.clear();
     buildFaceButtons();
     showOnly();
     setFront('F');
@@ -1280,6 +1359,7 @@
   $('paint-done').addEventListener('click', paintDone);
   $('paint-grey').addEventListener('click', paintGrey);
   $('paint-cancel').addEventListener('click', () => endPaint(false));
+  $('paint-scan').addEventListener('click', () => { $('scan-start').click(); $('scan-box').scrollIntoView({ block: 'nearest' }); });
   $('t-twist').addEventListener('click', () => tamper('twist'));
   $('t-flip').addEventListener('click', () => tamper('flip'));
   $('t-swap').addEventListener('click', () => tamper('swap'));
