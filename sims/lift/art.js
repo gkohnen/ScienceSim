@@ -462,6 +462,182 @@ const LiftArt = (() => {
     return { x: h[0] * s * (face === -1 ? -1 : 1), y: h[1] * s };
   }
 
+  // ---------- seen from above (the door) ----------
+
+  // Origin on the point pushed, facing up the screen at angle 0. The body is behind, at +y.
+  function beginTop(ctx, x, y, s, angle) {
+    begin(ctx, x, y, s, 1);
+    ctx.rotate(angle || 0);
+  }
+
+  // An eye looked down on: the face's "up" is towards the back of the head (+y).
+  function topEye(ctx, x, y, r, s, mood) {
+    r = Math.max(r, 1.2 / s);
+    const lw = Math.max(r * 0.6, 1 / s);
+    if (mood === 'happy') {
+      ctx.beginPath();
+      ctx.arc(x, y - r * 0.4, r * 1.15, Math.PI * 0.12, Math.PI * 0.88);
+      ctx.strokeStyle = EL.eye;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    } else if (mood === 'surprised') {
+      oval(ctx, x, y, r * 1.45, r * 1.55, '#ffffff', EL.line, lw * 0.4);
+      oval(ctx, x, y - r * 0.2, r * 0.75, r * 0.8, EL.eye);
+    } else {
+      oval(ctx, x, y, r, r * 1.1, EL.eye);
+      oval(ctx, x + r * 0.3, y + r * 0.35, r * 0.34, r * 0.34, '#ffffff');
+    }
+  }
+
+  // Shoulder to hand, the elbow pushed a little outwards (side -1 left, 1 right).
+  function topArm(ctx, sx, sy, hx, hy, side, lw) {
+    const ex = (sx + hx) / 2 + side * 0.055, ey = (sy + hy) / 2 + 0.015;
+    limb(ctx, [[sx, sy], [ex, ey], [hx, hy]], 0.072 + lw * 2, '#8f5a3c');
+    limb(ctx, [[sx, sy], [ex, ey], [hx, hy]], 0.072, KID.skin);
+    limb(ctx, [[sx, sy], [sx + (ex - sx) * 0.55, sy + (ey - sy) * 0.55]], 0.11, KID.shirt);
+  }
+
+  function topHand(ctx, x, side, lw) {
+    oval(ctx, x - side * 0.033, 0.072, 0.02, 0.032, KID.skin, '#8f5a3c', lw, side * 0.6);
+    oval(ctx, x, 0.05, 0.047, 0.05, KID.skin, '#8f5a3c', lw);
+    stroke(ctx, '#8f5a3c', lw * 0.8, 'M' + (x - 0.016) + ' 0.008 v0.026 M' + (x + 0.016) + ' 0.008 v0.026');
+  }
+
+  // Back leg stretched out, front leg bent under the body.
+  function topLegs(ctx, lw) {
+    [[-0.09, -0.13, 0.7, -0.2], [0.09, 0.12, 0.57, 0.15]].forEach(function (g) {
+      limb(ctx, [[g[0], 0.4], [g[1], g[2]]], 0.11, KID.pantsFar);
+      oval(ctx, g[1], g[2], 0.058, 0.085, KID.shoe, '#8a6c0c', lw, g[3]);
+    });
+  }
+
+  function topChildHead(ctx, s, lw) {
+    oval(ctx, -0.14, 0.32, 0.032, 0.042, KID.skin, '#8f5a3c', lw);
+    oval(ctx, 0.14, 0.32, 0.032, 0.042, KID.skin, '#8f5a3c', lw);
+    // nose, peeking out in front
+    oval(ctx, 0, 0.158, 0.033, 0.036, KID.skin, '#8f5a3c', lw);
+    oval(ctx, 0, 0.3, 0.14, 0.14, KID.skin, '#8f5a3c', lw);
+    oval(ctx, 0, 0.18, 0.027, 0.03, KID.skin);
+    topEye(ctx, -0.056, 0.212, 0.018, s, 'calm');
+    topEye(ctx, 0.056, 0.212, 0.018, s, 'calm');
+    oval(ctx, -0.098, 0.222, 0.024, 0.018, 'rgba(232,90,90,0.5)');
+    oval(ctx, 0.098, 0.222, 0.024, 0.018, 'rgba(232,90,90,0.5)');
+    // hair with a jagged fringe
+    shape(ctx, 'M-0.141 0.3 C-0.14 0.25 -0.11 0.232 -0.08 0.262 L-0.055 0.238 L-0.022 0.27 L0.012 0.238 L0.038 0.268 ' +
+      'L0.078 0.242 C0.11 0.232 0.14 0.25 0.141 0.3 C0.15 0.39 0.08 0.448 0 0.448 C-0.08 0.448 -0.15 0.39 -0.141 0.3 Z', KID.hair, '#5e3717', lw);
+    stroke(ctx, '#c98a52', Math.max(0.011, 0.8 / s), 'M0.015 0.345 q-0.075 0 -0.085 -0.06 M0.015 0.345 q0.07 0.01 0.085 -0.045 M0.015 0.345 q-0.025 0.05 -0.07 0.06');
+    // the tuft: two locks sticking out at the back
+    shape(ctx, 'M-0.045 0.435 C-0.04 0.475 -0.01 0.505 0.045 0.508 C0.02 0.49 0.012 0.47 0.018 0.452 ' +
+      'C0.035 0.475 0.06 0.482 0.085 0.475 C0.055 0.462 0.045 0.445 0.04 0.43 Z', KID.hair, '#5e3717', lw);
+  }
+
+  function childTop(ctx, x, y, s, o) {
+    o = o || {};
+    const dx = o.reach ? o.reach[0] : 0, dy = o.reach ? o.reach[1] : 0;
+    const lw = Math.max(0.01, 0.8 / s);
+    beginTop(ctx, x, y, s, o.angle);
+    ctx.save();
+    ctx.translate(dx, dy);
+    topLegs(ctx, lw);
+    ctx.restore();
+    [-1, 1].forEach(function (k) {
+      topArm(ctx, dx + k * 0.165, dy + 0.365, k * 0.072, 0.06, k, lw);
+    });
+    ctx.save();
+    ctx.translate(dx, dy);
+    oval(ctx, 0, 0.375, 0.225, 0.11, KID.shirt, KID.shirtFar, lw * 1.4);
+    topChildHead(ctx, s, lw);
+    ctx.restore();
+    topHand(ctx, -0.072, -1, lw);
+    topHand(ctx, 0.072, 1, lw);
+    ctx.restore();
+  }
+
+  function topEar(ctx, side, mood, lw) {
+    ctx.save();
+    ctx.scale(side, 1);
+    ctx.translate(0.14, 0.62);
+    // happy ears flap back, surprised ears stick out forwards
+    ctx.rotate(mood === 'happy' ? 0.16 : mood === 'surprised' ? -0.22 : 0);
+    shape(ctx, 'M0 -0.09 C0.08 -0.21 0.23 -0.18 0.235 -0.02 C0.25 0.15 0.15 0.28 0.06 0.24 C0 0.21 -0.02 0.12 -0.03 0.08 Z', EL.light, EL.line, lw);
+    shape(ctx, 'M0.035 -0.07 C0.1 -0.145 0.192 -0.12 0.195 -0.01 C0.205 0.11 0.135 0.205 0.08 0.19 C0.035 0.165 0.02 0.07 0.035 -0.07 Z', EL.pink);
+    ctx.restore();
+  }
+
+  function topBody(ctx, s, lw) {
+    ctx.beginPath();
+    ctx.moveTo(0, 1.3);
+    ctx.quadraticCurveTo(0.01, 1.39, 0.075, 1.43);
+    ctx.strokeStyle = EL.far;
+    ctx.lineWidth = 0.04;
+    ctx.stroke();
+    oval(ctx, 0.092, 1.442, 0.038, 0.024, EL.line, null, 0, 0.6);
+    // four feet peeking out at the sides
+    [-1, 1].forEach(function (k) {
+      [[0.215, 0.85, -0.45], [0.215, 1.22, 0.3]].forEach(function (f) {
+        ctx.save();
+        ctx.scale(k, 1);
+        ctx.translate(f[0], f[1]);
+        ctx.rotate(Math.PI / 2 + f[2]);
+        oval(ctx, 0, -0.01, 0.075, 0.09, EL.far, EL.line, lw);
+        [-0.042, 0, 0.042].forEach(function (nx) {
+          oval(ctx, nx, -0.077 + Math.abs(nx) * 0.25, 0.019, 0.017, EL.nail);
+        });
+        ctx.restore();
+      });
+    });
+    oval(ctx, 0, 1.03, 0.25, 0.31, EL.skin, EL.line, lw);
+    oval(ctx, -0.07, 0.99, 0.11, 0.17, 'rgba(174,184,202,0.55)', null, 0, 0.2);
+  }
+
+  // The trunk runs from the face (dx, dy) to the point pushed.
+  function topTrunk(ctx, dx, dy, lw) {
+    const p = [dx, dy + 0.46, dx, dy + 0.2, 0, 0.3, 0, 0.048];
+    tube(ctx, p, 0.17, 0.082, EL.skin, EL.line, lw);
+    // wrinkles across the trunk
+    ctx.strokeStyle = EL.line;
+    ctx.lineWidth = lw * 0.7;
+    [0.42, 0.58, 0.74].forEach(function (u) {
+      const v = 1 - u;
+      const at = function (i) { return v * v * v * p[i] + 3 * v * v * u * p[i + 2] + 3 * v * u * u * p[i + 4] + u * u * u * p[i + 6]; };
+      const tx = v * v * (p[2] - p[0]) + 2 * v * u * (p[4] - p[2]) + u * u * (p[6] - p[4]);
+      const ty = v * v * (p[3] - p[1]) + 2 * v * u * (p[5] - p[3]) + u * u * (p[7] - p[5]);
+      const d = Math.hypot(tx, ty) || 1, r = (0.17 - 0.088 * u) * 0.3;
+      const nx = -ty / d * r, ny = tx / d * r, bx = tx / d * 0.018, by = ty / d * 0.018;
+      ctx.beginPath();
+      ctx.moveTo(at(0) - nx, at(1) - ny);
+      ctx.quadraticCurveTo(at(0) + bx, at(1) + by, at(0) + nx, at(1) + ny);
+      ctx.stroke();
+    });
+    oval(ctx, 0, 0.042, 0.052, 0.042, EL.pink, EL.line, lw);
+  }
+
+  function elephantTop(ctx, x, y, s, o) {
+    o = o || {};
+    const dx = o.reach ? o.reach[0] : 0, dy = o.reach ? o.reach[1] : 0;
+    const mood = o.mood || 'calm';
+    const lw = Math.min(0.018, Math.max(0.012, 1 / s));
+    beginTop(ctx, x, y, s, o.angle);
+    ctx.save();
+    ctx.translate(dx, dy);
+    topBody(ctx, s, lw);
+    topEar(ctx, -1, mood, lw);
+    topEar(ctx, 1, mood, lw);
+    oval(ctx, 0, 0.57, 0.205, 0.22, EL.skin, EL.line, lw);
+    ctx.restore();
+    topTrunk(ctx, dx, dy, lw);
+    ctx.translate(dx, dy);
+    oval(ctx, 0, 0.47, 0.088, 0.08, EL.skin);
+    [-1, 1].forEach(function (k) {
+      topEye(ctx, k * 0.128, 0.465, 0.033, s, mood);
+      oval(ctx, k * 0.15, 0.537, 0.035, 0.025, 'rgba(240,130,145,0.6)');
+    });
+    // a few short hairs on the crown
+    stroke(ctx, EL.line, Math.max(0.011, 0.9 / s),
+      'M-0.018 0.66 q-0.005 -0.045 -0.045 -0.065 M0.004 0.655 q0.012 -0.05 -0.004 -0.09 M0.026 0.66 q0.012 -0.042 0.052 -0.055');
+    ctx.restore();
+  }
+
   // ---------- small parts ----------
 
   // Wheeled platform. (x, y) = ground under its middle; deck top is SIZE.cart.h above; w in metres.
@@ -547,5 +723,5 @@ const LiftArt = (() => {
     ctx.restore();
   }
 
-  return { SIZE, child, elephant, hands, cart, pivot, earth, archimedes };
+  return { SIZE, child, elephant, childTop, elephantTop, hands, cart, pivot, earth, archimedes };
 })();

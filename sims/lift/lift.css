@@ -7,7 +7,7 @@
 /* ---------- Mode switch ---------- */
 .mode {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0 0 16px;
   border: 2px solid var(--accent);
   border-radius: 10px;
@@ -25,7 +25,8 @@
   border: 0;
   cursor: pointer;
 }
-.mode-btn + .mode-btn { border-left: 2px solid var(--accent); }
+.mode-btn:nth-child(even) { border-left: 2px solid var(--accent); }
+.mode-btn:nth-child(n + 3) { border-top: 2px solid var(--accent); }
 .mode-btn[aria-checked="true"] { background: var(--accent); color: var(--accent-text); }
 .mode-btn:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
 
@@ -107,4 +108,12 @@ input[type="range"], select { min-height: 40px; }
 
 @media (max-width: 480px) {
   .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The door's cells read as two sums of three, so they stay three wide. */
+  .readouts.door { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .readouts.door .readout { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 7px; }
+}
+
+/* Seen from above, the door needs more height than the side views. */
+@media (max-width: 600px) {
+  .stage canvas.door { aspect-ratio: 1 / 1; }
 }

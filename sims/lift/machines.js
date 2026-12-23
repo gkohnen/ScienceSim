@@ -1,5 +1,5 @@
-// Lift an elephant: the physics of three simple machines, with no drawing.
-// SI units everywhere. A slow lift, no friction, weightless beam, ropes and pulleys.
+// Lift an elephant: the physics of three simple machines and a door, with no drawing.
+// SI units everywhere. Slow movements, no friction, weightless beam, ropes, pulleys and door.
 // Needs BODIES (assets/js/bodies.js).
 const Machines = (() => {
   'use strict';
@@ -16,7 +16,12 @@ const Machines = (() => {
   const LIGHT_YEAR = 9.4607e15;              // m
   const EPS = 1e-9;                          // rounding noise only
 
-  // What the page offers. Lengths are on a 0.1 m grid.
+  // Seen from above. handle: hinge to handle, m. wind: its moment about the hinge, N·m, the same
+  // at every angle. Angles in degrees: the duel starts `ajar` and turns that far either way;
+  // the wind holds the door `open`.
+  const DOOR = { width: 0.9, handle: 0.8, wind: 12, ajar: 15, open: 90 };
+
+  // What the page offers. Seesaw and ramp lengths are on a 0.1 m grid.
   const SETTINGS = {
     seesaw: {
       // a: elephant to pivot, s: elephant to child, b = s - a: child to pivot
@@ -34,6 +39,11 @@ const Machines = (() => {
     ramp: {
       baby: { min: 1.5, max: 10, step: 0.1, start: 2 },
       adult: { min: 10, max: 200, step: 1, fine: 0.1, start: 20 },
+    },
+    door: {
+      // hinge to where the child (b) and the elephant (a) push, on a 1 cm grid
+      duel: { a: { min: 0.05, max: 0.6, step: 0.01, start: 0.2 }, b: { min: 0.1, max: 0.8, step: 0.05, start: 0.8 } },
+      wind: { b: { min: 0.02, max: 0.8, step: 0.01, start: 0.2 } },
     },
   };
 
@@ -85,6 +95,51 @@ const Machines = (() => {
 
   function ramp({ mass, length, g }) {
     return pushed(mass * g, mass * g * HEIGHT / length, length);
+  }
+
+  // ---------- The door ----------
+
+  const radians = (degrees) => degrees * Math.PI / 180;
+
+  // The baby elephant pushes the door open with its weight on Earth, the child pushes it shut.
+  // Both push at right angles to the door, so each moment is force × distance to the hinge.
+  function doorDuel({ a, b }) {
+    const load = LOADS.baby * BODIES.earth.g;
+    const force = PUSH;
+    const childMoment = force * b, loadMoment = load * a;
+    const r = childMoment / loadMoment;
+    let outcome = r > 1 ? 'child-wins' : 'elephant-wins';
+    if (Math.abs(r - 1) <= TOL + EPS) outcome = 'balanced';
+
+    // Each push point travels along an arc: radius × angle in radians.
+    const childDist = b * radians(DOOR.ajar);
+    const loadDist = a * radians(DOOR.ajar);
+
+    const childWins = outcome !== 'elephant-wins';
+    const workIn = childWins ? force * childDist : load * loadDist;
+    const workLift = childWins ? load * loadDist : force * childDist;
+    const speed = outcome === 'balanced' ? 0 : workIn - workLift;
+
+    return { works: r >= 1 - EPS, outcome, load, force, childMoment, loadMoment, childDist, loadDist, workIn, workLift, speed };
+  }
+
+  // The child closes a wide open door against the wind, pushing b from the hinge.
+  function doorWind({ b }) {
+    const moment = DOOR.wind;
+    const force = moment / b;
+    const works = force <= PUSH * (1 + EPS);
+    const angle = radians(DOOR.open);
+    const childDist = works ? b * angle : 0;
+    return {
+      works,
+      outcome: works ? 'closes' : 'stuck',
+      force,
+      moment,
+      childDist,
+      workIn: force * childDist,
+      workLift: works ? moment * angle : 0,
+      speed: 0,
+    };
   }
 
   // ---------- Questions about the machines ----------
@@ -143,7 +198,7 @@ const Machines = (() => {
   }
 
   return {
-    CHILD, LOADS, PUSH, HEIGHT, SEAT_TRAVEL, MAX_TILT, TOL, PITCH, G, LIGHT_YEAR, SETTINGS,
-    tenth, seesaw, pulleys, ramp, shortest, needed, archimedes,
+    CHILD, LOADS, PUSH, HEIGHT, SEAT_TRAVEL, MAX_TILT, TOL, PITCH, G, LIGHT_YEAR, DOOR, SETTINGS,
+    tenth, seesaw, pulleys, ramp, doorDuel, doorWind, shortest, needed, archimedes,
   };
 })();

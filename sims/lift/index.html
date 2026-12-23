@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="lift.title">Lift an elephant · Science Playground</title>
-  <meta name="description" data-i18n-attr="content:lift.meta" content="Can a child lift an elephant? Guess, then try a seesaw, pulleys and a ramp. See what less force really costs.">
+  <meta name="description" data-i18n-attr="content:lift.meta" content="Can a child lift an elephant? Guess, then try a seesaw, pulleys and a ramp, and close a door. See what less force really costs.">
   <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
-  <link rel="stylesheet" href="lift.css?v=f1434d88">
+  <link rel="stylesheet" href="lift.css?v=9c90238b">
 </head>
 <body data-sim="lift">
   <header class="site-header">
@@ -53,6 +53,15 @@
             <div class="readout"><span class="label" data-i18n="lift.r.machine">Machine</span><span class="value" id="r-machine">–</span></div>
             <div class="readout"><span class="label" id="best-label"></span><span class="value" id="r-best">–</span></div>
           </div>
+
+          <div class="readouts door" id="door-readouts" hidden>
+            <div class="readout"><span class="label" id="d-name-0"></span><span class="value" id="d-value-0">–</span></div>
+            <div class="readout"><span class="label" id="d-name-1"></span><span class="value" id="d-value-1">–</span></div>
+            <div class="readout"><span class="label" id="d-name-2"></span><span class="value" id="d-value-2">–</span></div>
+            <div class="readout"><span class="label" id="d-name-3"></span><span class="value" id="d-value-3">–</span></div>
+            <div class="readout"><span class="label" id="d-name-4"></span><span class="value" id="d-value-4">–</span></div>
+            <div class="readout"><span class="label" id="d-name-5"></span><span class="value" id="d-value-5">–</span></div>
+          </div>
         </div>
       </div>
 
@@ -60,6 +69,7 @@
         <div class="panel">
           <div class="mode" id="modes" role="radiogroup" aria-label="Which machine?" data-i18n-attr="aria-label:lift.modes">
             <button type="button" class="mode-btn" data-mode="seesaw" role="radio" aria-checked="true" data-i18n="lift.mode.seesaw">Seesaw</button>
+            <button type="button" class="mode-btn" data-mode="door" role="radio" aria-checked="false" tabindex="-1" data-i18n="lift.mode.door">Door</button>
             <button type="button" class="mode-btn" data-mode="pulleys" role="radio" aria-checked="false" tabindex="-1" data-i18n="lift.mode.pulleys">Pulleys</button>
             <button type="button" class="mode-btn" data-mode="ramp" role="radio" aria-checked="false" tabindex="-1" data-i18n="lift.mode.ramp">Ramp</button>
           </div>
@@ -78,7 +88,7 @@
           </div>
 
           <div id="machine-controls">
-            <div class="control">
+            <div class="control" id="which-load">
               <div class="control-head"><span class="ctl-label" data-i18n="lift.which">Which elephant?</span></div>
               <div class="chips" id="loads" role="group" aria-label="Which elephant?" data-i18n-attr="aria-label:lift.which"></div>
             </div>
@@ -131,7 +141,29 @@
               <p class="hint" data-i18n="lift.length.hint">The ramp is always 1 m high.</p>
             </div>
 
-            <div class="control">
+            <div id="set-door" hidden>
+              <div class="control">
+                <div class="control-head"><span class="ctl-label" data-i18n="lift.door.what">What pushes back?</span></div>
+                <div class="chips" id="door-kinds" role="group" aria-label="What pushes back?" data-i18n-attr="aria-label:lift.door.what"></div>
+              </div>
+              <div class="control">
+                <div class="control-head">
+                  <label for="door-b" data-i18n="lift.door.you">Where do you push?</label>
+                  <span class="num" id="door-b-val"></span>
+                </div>
+                <input type="range" id="door-b">
+              </div>
+              <div class="control" id="set-door-elephant">
+                <div class="control-head">
+                  <label for="door-a" data-i18n="lift.door.elephant">Where does the elephant push?</label>
+                  <span class="num" id="door-a-val"></span>
+                </div>
+                <input type="range" id="door-a">
+              </div>
+              <p class="hint" id="door-hint"></p>
+            </div>
+
+            <div class="control" id="which-place">
               <div class="control-head"><label for="planet" data-i18n="lift.where">Which planet?</label></div>
               <select id="planet"></select>
             </div>
@@ -151,6 +183,7 @@
         <p data-i18n="lift.learn.p1"><strong>Less force always costs more distance. You never get anything for free.</strong></p>
         <ul>
           <li data-i18n="lift.learn.l1"><strong>Seesaw.</strong> Weight times distance from the pivot decides who goes down. A light child far away can beat a heavy elephant close by. But the child has to travel much further than the elephant.</li>
+          <li data-i18n="lift.learn.door"><strong>Door.</strong> A door is a seesaw lying on its side: the hinge is the pivot. Force times distance to the hinge is called the <strong>moment</strong>, and the bigger moment wins. That is why the handle is far from the hinge.</li>
           <li data-i18n="lift.learn.l2"><strong>Pulleys.</strong> Several ropes share the weight. But every one of them must get shorter. With 4 ropes you pull 4 times as much rope.</li>
           <li data-i18n="lift.learn.l3"><strong>Ramp.</strong> A longer ramp is gentler, so you push less hard. But you push much further.</li>
           <li data-i18n="lift.learn.l4"><strong>Other planets.</strong> The seesaw uses your weight, and your weight changes just like the elephant's. Pulleys and ramp use your muscles, and those do not change.</li>
@@ -162,10 +195,12 @@
         <ol>
           <li data-i18n="lift.try.1">Balance the baby elephant exactly. Hint: pivot 60 cm from the elephant, you 2 m from the pivot. Guess first!</li>
           <li data-i18n="lift.try.2">Lift the baby elephant with the shortest seesaw you can.</li>
+          <li data-i18n="lift.try.wind">Close the door in the wind, first at the handle, then close to the hinge. How much more force? Guess first!</li>
+          <li data-i18n="lift.try.duel">Where must the baby elephant push so that nobody wins?</li>
           <li data-i18n="lift.try.3">How many ropes do you need for the baby elephant? Guess, then pull.</li>
           <li data-i18n="lift.try.4">The big elephant: how far from the pivot must you sit?</li>
           <li data-i18n="lift.try.5">Go to the Moon. Try the seesaw, then the pulleys. Which one got easier?</li>
-          <li data-i18n="lift.try.6">Find the magic number 167 in all three machines: a 166.7 m arm, 167 ropes and a 166.7 m ramp.</li>
+          <li data-i18n="lift.try.6">Find the magic number 167 in three machines: a 166.7 m arm, 167 ropes and a 166.7 m ramp.</li>
         </ol>
         <details>
           <summary data-i18n="For older scientists">For older scientists</summary>
@@ -173,13 +208,16 @@
           <div class="formula" data-i18n="lift.old.f1">work = force × distance</div>
           <p data-i18n="lift.old.p2">Seesaw: the turning effect (torque) is force times the distance to the pivot. It balances when both sides are equal. Gravity <var>g</var> is on both sides, so it cancels.</p>
           <div class="formula" data-i18n="lift.old.f2">m₁ · a = m₂ · b</div>
+          <p data-i18n="lift.old.door">Door: the moment is also called torque. Only the part of a push at right angles to the door counts: pushing straight towards the hinge does nothing.</p>
+          <div class="formula" data-i18n="lift.old.fdoor">moment = force × distance to the hinge</div>
+          <p data-i18n="lift.old.wind">Closing the door in the wind takes energy = moment × angle in radians: 12 N·m × π/2 ≈ 18.85 J, wherever you push.</p>
           <p data-i18n="lift.old.p3">Pulleys: each rope carries an equal share of the weight.</p>
           <div class="formula" data-i18n="lift.old.f3">pulley force = weight / number of ropes</div>
           <p data-i18n="lift.old.p4">Ramp: to lift a mass <var>m</var> by a height <var>h</var> along a ramp of length <var>L</var>:</p>
           <div class="formula" data-i18n="lift.old.f4">ramp force = m · g · h / L</div>
           <p data-i18n="lift.old.p5">Archimedes: the lever must be so long that his end moves a distance <var>d</var>. <var>M</var> is the Earth's mass, worked out from its GM.</p>
           <div class="formula">d = M · h / m ≈ 6 × 10²⁴ × 0.001 / 60 ≈ 10²⁰ m</div>
-          <p data-i18n="lift.old.p6">What is simplified: there is no friction. Real pulleys, wheels and pivots lose energy to friction as heat, so you always put in more than you get out. The beam, ropes and pulleys weigh nothing (a real 167 m beam would weigh far more than the elephant). Everything is lifted slowly and steadily.</p>
+          <p data-i18n="lift.old.p6">What is simplified: there is no friction. Real pulleys, wheels and pivots lose energy to friction as heat, so you always put in more than you get out. The beam, ropes and pulleys weigh nothing (a real 167 m beam would weigh far more than the elephant). Everything is lifted slowly and steadily. At the door, the elephant pushes as hard as it weighs, everyone pushes straight at the door, your feet don't slip, the door itself weighs nothing, and the wind is equally strong at every angle.</p>
           <p data-i18n="lift.old.p7">Your muscle force is taken as 294 N everywhere, and you are strapped to the floor. Without the strap, on the Moon you would lift yourself instead of the elephant. The seesaw stops after a small tilt. We imagine a warm lab full of air on every planet, and for the giant planets gravity is measured at the cloud tops.</p>
         </details>
       </div>
@@ -187,14 +225,14 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="lift.footer">No friction, and the beam, ropes and pulleys weigh nothing. Real machines need more effort.</span></div>
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="lift.footer">No friction, and the beam, ropes, pulleys and door weigh nothing. Real machines need more effort.</span></div>
   </footer>
 
   <script src="../../assets/js/site.js?v=940278c2"></script>
   <script src="../../assets/js/bodies.js?v=bb1287b3"></script>
-  <script src="i18n.js?v=82f88c46"></script>
-  <script src="machines.js?v=102543b4"></script>
-  <script src="art.js?v=94270c62"></script>
-  <script src="lift.js?v=6f1536dd"></script>
+  <script src="i18n.js?v=3f8bbcf3"></script>
+  <script src="machines.js?v=e4b9a806"></script>
+  <script src="art.js?v=ce739783"></script>
+  <script src="lift.js?v=8b9f9291"></script>
 </body>
 </html>

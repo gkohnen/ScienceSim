@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const { LOADS, PUSH, SETTINGS, HEIGHT, PITCH, LIGHT_YEAR, tenth } = Machines;
+  const { LOADS, PUSH, SETTINGS, DOOR, HEIGHT, PITCH, LIGHT_YEAR, tenth } = Machines;
   const SIZE = LiftArt.SIZE;
   const EARTH = BODIES.earth;
   const PLACES = Object.values(BODIES).filter((b) => b.id !== 'sun');
@@ -20,7 +20,8 @@
 
   // planetAsk: on another planet, each machine first asks: easier, the same or harder?
   const tabState = (set) => ({ set, guess: null, needGuess: true, planetAsk: false, phase: 'ready', move: null, time: 0 });
-  const shared = { tab: 'seesaw', load: 'baby', place: EARTH, planetGuess: null, nudge: false };
+  // door: which experiment, 'duel' or 'wind'. The door has no planet and no elephant choice.
+  const shared = { tab: 'seesaw', load: 'baby', place: EARTH, door: 'duel', planetGuess: null, nudge: false };
   const tabs = {
     seesaw: tabState({
       baby: { a: SETTINGS.seesaw.baby.a.start, s: SETTINGS.seesaw.baby.s.start },
@@ -28,18 +29,23 @@
     }),
     pulleys: tabState({ baby: { ropes: SETTINGS.pulleys.baby.start }, adult: { ropes: SETTINGS.pulleys.adult.start } }),
     ramp: tabState({ baby: { length: SETTINGS.ramp.baby.start }, adult: { length: SETTINGS.ramp.adult.start } }),
+    door: tabState({
+      duel: { a: SETTINGS.door.duel.a.start, b: SETTINGS.door.duel.b.start },
+      wind: { b: SETTINGS.door.wind.b.start },
+    }),
   };
   const arch = { on: false, guess: null, phase: 'ready', time: 0 };
   const best = new Map();   // tab.load.planet -> smallest machine that lifted; in memory only
   let sixFailed = false;    // unlocks the 167-rope chip
 
   const cur = () => tabs[shared.tab];
-  const setting = (name = shared.tab) => tabs[name].set[shared.load];
+  const setting = (name = shared.tab) => tabs[name].set[name === 'door' ? shared.door : shared.load];
 
   // ---------- The machine as it is set now ----------
 
   function machine(place = shared.place) {
     const mass = LOADS[shared.load], g = place.g, set = setting();
+    if (shared.tab === 'door') return shared.door === 'wind' ? Machines.doorWind(set) : Machines.doorDuel(set);
     if (shared.tab === 'pulleys') return Machines.pulleys({ mass, ropes: set.ropes, g });
     if (shared.tab === 'ramp') return Machines.ramp({ mass, length: set.length, g });
     const { a, b } = arms();
@@ -71,11 +77,15 @@
     return shared.tab === 'pulleys' ? found.ropes : shared.tab === 'ramp' ? found.length : found.s;
   }
 
-  const bestKey = () => `${shared.tab}.${shared.load}.${shared.place.id}`;
-  const elephantUp = (r) => (shared.tab === 'seesaw' ? r.outcome !== 'elephant-down' && r.works : r.works);
-  const answer = (r) => (shared.tab === 'seesaw'
-    ? { 'child-down': 'elephant', 'elephant-down': 'child', balanced: 'nobody' }[r.outcome]
-    : r.works ? 'yes' : 'no');
+  const bestKey = () => (shared.tab === 'door' ? 'door.wind' : `${shared.tab}.${shared.load}.${shared.place.id}`);
+  // Did the child's side win: the elephant went up, or the door went shut?
+  const childWins = (r) => (shared.tab === 'seesaw' ? r.outcome !== 'elephant-down' && r.works : r.works);
+  function answer(r) {
+    if (shared.tab === 'seesaw') return { 'child-down': 'elephant', 'elephant-down': 'child', balanced: 'nobody' }[r.outcome];
+    if (shared.tab !== 'door') return r.works ? 'yes' : 'no';
+    if (shared.door === 'wind') return setting().b < DOOR.handle ? 'harder' : 'same';
+    return { 'child-wins': 'child', 'elephant-wins': 'elephant', balanced: 'nobody' }[r.outcome];
+  }
   // Does something travel during this animation? A balanced beam and a stuck machine only wobble.
   const travels = (r, move) => r.outcome !== 'stuck' && !(r.outcome === 'balanced' && move === 'go');
 
@@ -127,7 +137,7 @@
     if (shared.planetGuess) return planetLines();
     const st = cur();
     if (st.phase === 'held') return balancedLines();
-    if (st.phase === 'done') return resultLines();
+    if (st.phase === 'done') return shared.tab === 'door' ? doorLines() : resultLines();
     return [];
   }
 
@@ -151,14 +161,14 @@
   function balancedLines() {
     const st = cur();
     const right = st.guess ? st.guess === 'nobody' : null;
-    return [headLine(t('Nobody moves: it balances!'), right), seesawReason().join(' ')];
+    return [headLine(t('Nobody moves: it balances!'), right), shared.tab === 'door' ? doorReason() : seesawReason().join(' ')];
   }
 
   function resultLines() {
     const st = cur(), r = machine();
     const nudged = st.move === 'nudge';
     const right = st.guess && !nudged ? st.guess === answer(r) : null;
-    if (!elephantUp(r)) return failLines(r, right);
+    if (!childWins(r)) return failLines(r, right);
     const lines = [headLine(t('You lifted the elephant!'), right), priceLine(r)];
     if (shared.tab === 'seesaw') lines.push(seesawReason().join(' '));
     lines.push(shorterLine());
@@ -228,6 +238,79 @@
       : 'Harder! Gravity is stronger, so you need {a} N instead of {b} N. Your muscles are as strong as before.', vars)];
   }
 
+  // Distances to the hinge have one decimal, or two if they need them.
+  const hingeDigits = (x) => (Math.abs(x * 10 - Math.round(x * 10)) < 1e-6 ? 1 : 2);
+  const hingeDist = (x) => num(x, hingeDigits(x));
+  // Next to the wind's 12 N·m, a moment within 1 N·m needs its decimal.
+  const momentText = (x) => t('{n} N·m', { n: num(x, x !== DOOR.wind && Math.abs(x - DOOR.wind) < 1 ? 1 : 0) });
+
+  function doorReason() {
+    const { a, b } = setting(), r = machine();
+    const sums = t('You: {f} N × {b} m = {x} N·m. Elephant: {g} N × {a} m = {y} N·m.', {
+      f: force(r.force), b: hingeDist(b), x: num(r.childMoment),
+      g: num(r.load), a: hingeDist(a), y: num(r.loadMoment),
+    });
+    return sums + ' ' + t(r.outcome === 'balanced' ? 'The same moment on both sides: balance!' : 'The bigger moment wins.');
+  }
+
+  function doorLines() {
+    const st = cur(), r = machine();
+    const nudged = st.move === 'nudge';
+    const right = st.guess && !nudged ? st.guess === answer(r) : null;
+    return shared.door === 'wind' ? windLines(r, right) : duelLines(r, right, nudged);
+  }
+
+  function duelLines(r, right, nudged) {
+    const { b } = setting();
+    if (!r.works) {
+      return [
+        headLine(t('The elephant pushes the door open!'), right),
+        doorReason(),
+        t(b < SETTINGS.door.duel.b.max ? 'Push further from the hinge.'
+          : 'You already have the best place. Move the elephant closer to the hinge.'),
+      ];
+    }
+    const lines = [headLine(t('You pushed the door shut!'), right), doorReason()];
+    if (nudged) return [...lines, t('⭐ Exactly the same moment on both sides: you found the limit!')];
+    lines.push(
+      t('The elephant pushes {k} times as hard as you, but much closer to the hinge.', { k: tidy(r.load / r.force) }),
+      t('How far from the hinge can the elephant push before it wins?'),
+    );
+    if (r.speed > 0) lines.push(t('The striped part of the bar became speed.'));
+    return lines;
+  }
+
+  function windLines(r, right) {
+    const { b } = setting();
+    const atHandle = Machines.doorWind({ b: DOOR.handle }).force;
+    const handleForce = force(atHandle);
+    // just inside the handle, the two forces need a decimal to differ
+    const near = b < DOOR.handle && r.force - atHandle < 0.5;
+    if (!r.works) {
+      return [
+        headLine(t('The door does not move.'), right),
+        t('It needs {f} N, but you can only push with {p} N.', { f: force(r.force), p: force(PUSH) }),
+        t('Push further from the hinge.'),
+      ];
+    }
+    if (b >= DOOR.handle) {
+      return [
+        headLine(t('You closed the door with {h} N. The handle is the easiest place.', { h: handleForce }), right),
+        t('That is why door handles are far from the hinge.'),
+      ];
+    }
+    const k = DOOR.handle / b;
+    return [
+      headLine(t('It was harder: {f} N here, only {h} N at the handle.', { f: near ? num(r.force, 1) : force(r.force), h: handleForce }), right),
+      t('{k} times the force, but your hand moved {k} times less: {d} instead of {e}.', {
+        k: k < 1.05 ? num(k, 2) : tidy(k),
+        d: len(r.childDist),
+        e: len(Machines.doorWind({ b: DOOR.handle }).childDist),
+      }),
+      t('The energy is the same: you never get anything for free.'),
+    ];
+  }
+
   // Archimedes' numbers, rounded for reading.
   function archNumbers() {
     const a = Machines.archimedes();
@@ -268,13 +351,28 @@
     },
   };
   const PLANET_GUESSES = [['easier', 'Easier'], ['same', 'The same'], ['harder', 'Harder']];
+  // The door's two experiments.
+  const DOOR_TABS = {
+    duel: {
+      question: 'Who wins?', action: 'Push!',
+      guesses: [['child', 'You'], ['elephant', 'The elephant'], ['nobody', 'Nobody']],
+      label: 'A door seen from above. A child pushes it shut, a baby elephant pushes it open.',
+    },
+    wind: {
+      question: '{n} cm from the hinge: easier, the same or harder than at the handle?', action: 'Close it!',
+      guesses: PLANET_GUESSES,
+      label: 'A wide open door seen from above. The wind blows it open and a child pushes it shut.',
+    },
+  };
+  const info = () => (shared.tab === 'door' ? DOOR_TABS[shared.door] : TABS[shared.tab]);
+  const cm = (x) => Math.round(x * 100);
   const ARCH_GUESSES = [['moon', 'As far as the Moon'], ['sun', 'As far as the Sun'], ['far', 'Much, much farther']];
   const ARCH_LABEL = 'The Earth on the short end of a very long lever, with Archimedes at the other end. A line shows how far his end must move.';
 
   function guessView() {
     if (arch.on) return { list: ARCH_GUESSES, chosen: arch.guess, locked: arch.phase !== 'ready', long: true };
     if (cur().planetAsk) return { list: PLANET_GUESSES, chosen: null, locked: false };
-    return { list: TABS[shared.tab].guesses, chosen: cur().guess, locked: cur().phase !== 'ready' };
+    return { list: info().guesses, chosen: cur().guess, locked: cur().phase !== 'ready' };
   }
 
   function question() {
@@ -282,7 +380,7 @@
     if (cur().planetAsk) {
       return t('{planet}: easier, the same or harder than on Earth?', { planet: t(shared.place.name) });
     }
-    return t(TABS[shared.tab].question);
+    return t(info().question, shared.tab === 'door' && shared.door === 'wind' ? { n: num(cm(setting().b)) } : undefined);
   }
 
   function choose(id) {
@@ -304,7 +402,7 @@
     if (arch.on) return t(arch.phase === 'done' ? 'Try again' : 'Move the Earth!');
     const st = cur();
     if (st.phase === 'held') return t('Give it a tiny nudge');
-    return t(st.phase === 'done' ? 'Try again' : TABS[shared.tab].action);
+    return t(st.phase === 'done' ? 'Try again' : info().action);
   }
 
   // ---------- Actions ----------
@@ -339,7 +437,10 @@
     const st = cur(), r = machine();
     if (r.outcome === 'balanced' && st.move === 'go') { st.phase = 'held'; return; }
     st.phase = 'done';
-    if (elephantUp(r)) best.set(bestKey(), Math.min(best.get(bestKey()) ?? Infinity, machineSize()));
+    if (shared.tab === 'door') {
+      // only the wind keeps a record: the smallest force that closed the door
+      if (shared.door === 'wind' && r.works) best.set(bestKey(), Math.min(best.get(bestKey()) ?? Infinity, r.force));
+    } else if (childWins(r)) best.set(bestKey(), Math.min(best.get(bestKey()) ?? Infinity, machineSize()));
     else if (shared.tab === 'pulleys' && shared.load === 'adult' && setting().ropes === 6) sixFailed = true;
   }
 
@@ -379,7 +480,16 @@
   function setPlace(id) {
     shared.place = BODIES[id];
     startOver();
-    for (const st of Object.values(tabs)) st.planetAsk = shared.place !== EARTH;
+    for (const st of [tabs.seesaw, tabs.pulleys, tabs.ramp]) st.planetAsk = shared.place !== EARTH;
+    refresh();
+  }
+
+  // The other experiment starts again and asks for a guess.
+  function setDoor(kind) {
+    if (kind === shared.door) return;
+    shared.door = kind;
+    ready(tabs.door);
+    tabs.door.needGuess = true;
     refresh();
   }
 
@@ -445,6 +555,12 @@
     return b;
   });
 
+  const doorChips = [['duel', 'A baby elephant'], ['wind', 'The wind']].map(([id, label]) => {
+    const b = makeButton($('door-kinds'), 'chip', t(label), () => setDoor(id));
+    b.dataset.door = id;
+    return b;
+  });
+
   function range(id, rule, onInput) {
     const input = $(id);
     input.min = rule.min;
@@ -458,6 +574,10 @@
   range('seat', SETTINGS.seesaw.baby.s, (s) => setBaby({ s }));
   range('arm', SETTINGS.seesaw.adult.b, (b) => change({ b }));
   const lengthInput = range('length', SETTINGS.ramp.baby, (length) => change({ length }));
+
+  // The door's sliders count in cm.
+  const childSlider = range('door-b', SETTINGS.door.duel.b, (x) => change({ b: x / 100 }));
+  range('door-a', { min: cm(SETTINGS.door.duel.a.min), max: cm(SETTINGS.door.duel.a.max), step: 1 }, (x) => change({ a: x / 100 }));
 
   for (const [id, sign] of [['arm-less', -1], ['arm-more', 1], ['length-less', -1], ['length-more', 1]]) {
     $(id).textContent = (sign < 0 ? '− ' : '+ ') + metres(0.1);
@@ -558,18 +678,44 @@
     $('arch-back').hidden = !arch.on;
     $('arch-open').hidden = arch.on || !seesaw;
     for (const id of ['machine-controls', 'readouts', 'energy']) $(id).hidden = arch.on;
+    const door = shared.tab === 'door';
+    if (door) $('readouts').hidden = true;
+    $('door-readouts').hidden = !door;
+    $('which-load').hidden = door;
+    $('which-place').hidden = door;
+    $('set-door').hidden = !door;
+    $('set-door-elephant').hidden = shared.door !== 'duel';
+    doorChips.forEach((b) => setAttr(b, 'aria-pressed', b.dataset.door === shared.door));
+    canvas.classList.toggle('door', door && !arch.on);
     $('set-seesaw-baby').hidden = !seesaw || adult;
     $('set-seesaw-adult').hidden = !seesaw || !adult;
     $('set-pulleys').hidden = shared.tab !== 'pulleys';
     $('set-ramp').hidden = shared.tab !== 'ramp';
     loadChips.forEach((b) => setAttr(b, 'aria-pressed', b.dataset.load === shared.load));
     updateSettings();
-    setAttr(canvas, 'aria-label', t(arch.on ? ARCH_LABEL : TABS[shared.tab].label));
+    setAttr(canvas, 'aria-label', t(arch.on ? ARCH_LABEL : info().label));
+  }
+
+  function updateDoorSettings() {
+    const set = setting(), rule = SETTINGS.door[shared.door].b;
+    childSlider.min = cm(rule.min);
+    childSlider.max = cm(rule.max);
+    childSlider.step = cm(rule.step);
+    childSlider.value = cm(set.b);
+    setText($('door-b-val'), t('{n} cm from the hinge', { n: num(cm(set.b)) }));
+    if (shared.door === 'duel') {
+      $('door-a').value = cm(set.a);
+      setText($('door-a-val'), t('{n} cm from the hinge', { n: num(cm(set.a)) }));
+    }
+    setText($('door-hint'), t(shared.door === 'duel'
+      ? 'The door is a little open. You push it shut, the baby elephant pushes it open. You always push with {f} N, the elephant with {g} N.'
+      : 'The wind blows the door open. You push it shut.', { f: num(PUSH), g: num(LOADS.baby * EARTH.g) }));
   }
 
   function updateSettings() {
     const set = setting();
-    if (shared.tab === 'seesaw' && shared.load === 'baby') {
+    if (shared.tab === 'door') updateDoorSettings();
+    else if (shared.tab === 'seesaw' && shared.load === 'baby') {
       $('pivot').value = set.a;
       $('seat').value = set.s;
       setText($('pivot-val'), t('{n} m from the elephant', { n: num(set.a, 1) }));
@@ -594,7 +740,36 @@
     }
   }
 
+  // Six cells that read as sums: force × distance to the hinge = moment.
+  function doorCells(r, p) {
+    const { a, b } = setting();
+    if (shared.door === 'duel') {
+      return [
+        ['Your push', inN(force(r.force))], ['To the hinge', metres(b, hingeDigits(b))], ['Your moment', momentText(r.childMoment)],
+        ["Elephant's push", inN(num(r.load))], ['To the hinge', metres(a, hingeDigits(a))], ['Its moment', momentText(r.loadMoment)],
+      ];
+    }
+    const started = cur().phase !== 'ready';
+    const push = r.works ? r.force : PUSH;
+    const record = best.get(bestKey());
+    return [
+      ['Your push', started ? inN(force(push)) : '–'], ['To the hinge', metres(b, hingeDigits(b))],
+      ['Your moment', started ? momentText(r.works ? r.moment : push * b) : '–'],
+      ['Your hand moves', started ? len(r.childDist * p) : '–'],
+      ['Least force so far', record === undefined ? '–' : inN(force(record))],
+      ["Wind's moment", momentText(DOOR.wind)],
+    ];
+  }
+
+  function updateDoorReadouts() {
+    doorCells(machine(), progress()).forEach(([name, value], i) => {
+      setText($(`d-name-${i}`), t(name));
+      setText($(`d-value-${i}`), value);
+    });
+  }
+
   function updateReadouts() {
+    if (shared.tab === 'door') return updateDoorReadouts();
     const st = cur(), r = machine(), p = progress();
     const started = st.phase !== 'ready';
     let mine = '–';
@@ -612,14 +787,15 @@
 
   function updateEnergy() {
     const st = cur(), r = machine(), p = progress();
-    const falls = st.phase !== 'ready' && shared.tab === 'seesaw' && r.outcome === 'elephant-down';
+    const falls = st.phase !== 'ready' && (r.outcome === 'elephant-down' || r.outcome === 'elephant-wins');
+    const wind = shared.tab === 'door' && shared.door === 'wind';
     const moved = travels(r, st.move) && (st.phase === 'moving' || st.phase === 'done');
     const input = moved ? r.workIn * p : 0;
     // The second bar is split in two parts that add up to the first, so both are always equally long.
     const speedShare = r.workIn > 0 ? r.speed / r.workIn : 0;
     const width = moved ? p * 100 : 0;
     setText($('e-in-name'), t(falls ? 'Energy from the elephant' : 'Energy you put in'));
-    setText($('e-out-name'), t(falls ? 'Energy you got' : 'Energy the elephant got'));
+    setText($('e-out-name'), t(wind ? 'Energy against the wind' : falls ? 'Energy you got' : 'Energy the elephant got'));
     const output = input * (1 - speedShare);
     setText($('e-in'), joules(input));
     setText($('e-out'), joules(output));
@@ -658,8 +834,11 @@
     labels.push({ str, x, y, color, align, size });
   }
 
+  let faces = [];  // boxes {x, y, w, tall} that no label may cover
+
   function placeLabels() {
-    const placed = [];
+    const placed = faces;
+    faces = [];
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.lineJoin = 'round';
@@ -668,7 +847,7 @@
       const w = ctx.measureText(l.str).width, h = l.size + 2;
       const x = Math.max(3, Math.min(W - w - 3, l.align === 'left' ? l.x : l.align === 'right' ? l.x - w : l.x - w / 2));
       const inside = (y) => Math.max(h / 2 + 2, Math.min(H - h / 2 - 2, y));
-      const free = (y) => placed.every((q) => x > q.x + q.w || x + w < q.x || Math.abs(y - q.y) >= h);
+      const free = (y) => placed.every((q) => x > q.x + q.w || x + w < q.x || Math.abs(y - q.y) >= (q.tall ? (h + q.tall) / 2 : h));
       let y = inside(l.y);
       for (let i = 1; i <= 12 && !free(y); i++) y = inside(l.y + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * h);
       placed.push({ x, y, w });
@@ -736,11 +915,11 @@
   }
 
   // A dashed measuring line with little end stops.
-  function measure(from, to) {
-    line([from, to], SOFT, 1.5, [4, 3]);
+  function measure(from, to, color = SOFT) {
+    line([from, to], color, 1.5, [4, 3]);
     const a = Math.atan2(to[1] - from[1], to[0] - from[0]) + Math.PI / 2;
     for (const [x, y] of [from, to]) {
-      line([[x - 4 * Math.cos(a), y - 4 * Math.sin(a)], [x + 4 * Math.cos(a), y + 4 * Math.sin(a)]], SOFT, 1.5);
+      line([[x - 4 * Math.cos(a), y - 4 * Math.sin(a)], [x + 4 * Math.cos(a), y + 4 * Math.sin(a)]], color, 1.5);
     }
   }
 
@@ -758,7 +937,7 @@
   function mood() {
     const st = cur();
     if (st.phase === 'moving') return 'surprised';
-    return st.phase === 'done' && elephantUp(machine()) ? 'happy' : 'calm';
+    return st.phase === 'done' && childWins(machine()) ? 'happy' : 'calm';
   }
 
   function ground(cam) {
@@ -1191,6 +1370,215 @@
     ctx.stroke();
   }
 
+  // ---------- The door, seen from above ----------
+  // Metres from the hinge, x to the right along the wall, y down the screen: inside (the elephant,
+  // the wind) is y < 0, outside (the child) y > 0. The door's angle a is how far it stands open.
+
+  const DOOR_BOX = { duel: [-0.6, 1.5, -1.6, 1.15], wind: [-0.95, 1.35, -0.55, 1.3] };
+  const THICK = 0.07, WALL = 0.1;
+  const BODY_MIN = 0.3;      // bodies stay this far from the hinge; arms and trunk reach over
+  const HINGE_RED = '#e0503c';
+
+  function doorAngle() {
+    const st = cur(), r = machine(), p = progress(), rad = Math.PI / 180;
+    if (shared.door === 'wind') return (DOOR.open * (1 - p) - Math.abs(wobble()) * 1.5) * rad;
+    const way = r.outcome === 'elephant-wins' ? 1 : -1;
+    return (DOOR.ajar * (1 + (st.phase === 'ready' ? 0 : way * p)) + wobble() * 0.8) * rad;
+  }
+
+  function elephantMood() {
+    const st = cur();
+    if (st.phase === 'moving') return 'surprised';
+    if (st.phase !== 'done') return 'calm';
+    return machine().outcome === 'elephant-wins' ? 'happy' : 'surprised';
+  }
+
+  function doorView() {
+    const [x0, x1, y0, y1] = DOOR_BOX[shared.door];
+    const s = Math.min(W / (x1 - x0), H / (y1 - y0));
+    const ox = W / 2 - (x0 + x1) / 2 * s, oy = H / 2 - (y0 + y1) / 2 * s;
+    const px = (x, y) => [ox + x * s, oy + y * s];
+    // d metres from the hinge along a door at angle a, `side` metres towards the child's face of it
+    const on = (a, d, side = 0) => px(d * Math.cos(a) - side * Math.sin(a), d * Math.sin(a) + side * Math.cos(a));
+    return { s, px, on };
+  }
+
+  function drawRoom({ s, px }) {
+    const [left, wallTop] = px(0, -WALL / 2);
+    const wallBottom = px(0, WALL / 2)[1];
+    ctx.fillStyle = '#2d2a40';                  // inside
+    ctx.fillRect(0, 0, W, wallTop);
+    ctx.fillStyle = '#1f3629';                  // outside
+    ctx.fillRect(0, wallTop, W, H - wallTop);
+    ctx.fillStyle = '#b3a089';
+    ctx.fillRect(0, wallTop, left, wallBottom - wallTop);
+    const right = px(DOOR.width + 0.02, 0)[0];
+    ctx.fillRect(right, wallTop, Math.max(0, W - right), wallBottom - wallTop);
+  }
+
+  // Light streaks blowing from inside towards the door; they flow while the door moves.
+  function drawWind({ s, px }) {
+    const flow = cur().phase === 'moving' ? cur().time * 1.1 : 0;
+    const bottom = px(0, -0.09)[1], gap = 0.55 * s;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, bottom);
+    ctx.clip();
+    [-0.55, -0.2, 0.22, 0.6, 0.98, 1.22].forEach((x, i) => {
+      for (let k = -1; k < bottom / gap + 1; k++) {
+        const top = (k + (i * 0.37 + flow / 0.55) % 1) * gap;
+        const points = [];
+        for (let j = 0; j <= 6; j++) points.push([px(x, 0)[0] + Math.sin(j * 1.05) * 0.025 * s, top + j / 6 * 0.3 * s]);
+        line(points, 'rgba(200,225,255,0.55)', 2);
+        const [ex, ey] = points[6];
+        line([[ex - 4, ey - 5], [ex, ey], [ex + 4, ey - 5]], 'rgba(200,225,255,0.55)', 2);
+      }
+    });
+    ctx.restore();
+  }
+
+  function drawDoorLeaf({ s, on }, a) {
+    ctx.lineCap = 'round';
+    line([on(a, 0), on(a, DOOR.width)], '#6e4522', THICK * s + 2);
+    line([on(a, 0), on(a, DOOR.width)], '#d9a05b', Math.max(3, THICK * s - 1));
+    // a lever handle on each side: a stem out of the door, then a grip towards the hinge
+    for (const side of [-1, 1]) {
+      const out = side * (THICK / 2 + 0.045);
+      line([on(a, DOOR.handle, 0), on(a, DOOR.handle, out), on(a, DOOR.handle - 0.08, out)], '#ffd43b', Math.max(3, 0.028 * s));
+    }
+    ctx.lineCap = 'butt';
+  }
+
+  function drawHinge({ s, px }) {
+    const [x, y] = px(0, 0);
+    disc(x, y, Math.max(5, 0.065 * s), '#ffb4a8');
+    disc(x, y, Math.max(3.5, 0.05 * s), HINGE_RED);
+    disc(x, y, Math.max(1.5, 0.018 * s), '#eef0f5');
+  }
+
+  // Keep labels off a face that is `back` metres behind the point pushed, `dx` to the side.
+  function keepOff(view, [x, y], angle, dx, back, radius) {
+    const fx = x + (dx * Math.cos(angle) - back * Math.sin(angle)) * view.s;
+    const fy = y + (dx * Math.sin(angle) + back * Math.cos(angle)) * view.s;
+    const r = radius * view.s;
+    faces.push({ x: fx - r, y: fy, w: 2 * r, tall: 2 * r });
+  }
+
+  function drawChild(view, a, b) {
+    const at = view.on(a, b, THICK / 2);
+    const dx = Math.max(0, BODY_MIN - b);      // away from the hinge
+    LiftArt.childTop(ctx, at[0], at[1], view.s, { angle: a, reach: [dx, 0] });
+    keepOff(view, at, a, dx, 0.3, 0.16);
+  }
+
+  function drawElephant(view, a, d) {
+    const at = view.on(a, d, -THICK / 2);
+    const angle = a + Math.PI;
+    // where its body is along the door: not in the wall by the hinge, nor in the wall past the doorway
+    const past = (DOOR.width + 0.02 - 0.55 * Math.sin(a)) / Math.cos(a) - 0.39;
+    const body = Math.min(Math.max(d, BODY_MIN), past);
+    const dx = d - body;                       // turned round: positive is towards the hinge
+    LiftArt.elephantTop(ctx, at[0], at[1], view.s, { angle, reach: [dx, 0], mood: elephantMood() });
+    keepOff(view, at, angle, dx, 0.52, 0.2);
+  }
+
+  // The way a push point has travelled, d metres from the hinge, from angle `from` to angle `to`.
+  function travelArc({ s, px }, d, from, to, color) {
+    const [x, y] = px(0, 0);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(x, y, d * s, from, to, to < from);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function doorTravel(view, a) {
+    const r = machine(), p = progress(), { a: trunk, b } = setting();
+    if (p === 0) return;
+    if (shared.door === 'wind') {
+      const from = DOOR.open * Math.PI / 180;
+      line([view.on(from, 0), view.on(from, DOOR.width)], 'rgba(217,160,91,0.45)', 2, [3, 4]);
+      travelArc(view, b, from, a, TEAL);
+      const [x, y] = view.on(from, b);
+      label(len(r.childDist * p), x - 8, Math.max(y + 10, view.px(0, 0.16)[1]), TEAL, 'right');
+      return;
+    }
+    const from = DOOR.ajar * Math.PI / 180, mid = (from + a) / 2;
+    line([view.on(from, 0), view.on(from, DOOR.width)], 'rgba(217,160,91,0.45)', 2, [3, 4]);
+    travelArc(view, b, from, a, TEAL);
+    travelArc(view, trunk, from, a, ORANGE);
+    // Close to the hinge the arcs are too small to see, so they get no label.
+    if (b >= BODY_MIN) label(len(r.childDist * p), ...view.on(mid, b + 0.3), TEAL, 'left');
+    // beside the start, on the side the door has left
+    if (trunk >= 0.15) label(len(r.loadDist * p), ...view.on(from + Math.sign(from - a) * 0.16, trunk + 0.05), ORANGE, 'left');
+  }
+
+  // Dashed lines from the hinge to each push point, on the far side of the door from the pusher.
+  function doorMeasures(view, a) {
+    const set = setting();
+    const lines = [[set.b, -0.11, TEAL]];
+    if (shared.door === 'duel') lines.push([set.a, 0.11, ORANGE]);
+    for (const [d, side, color] of lines) {
+      measure(view.on(a, 0, side), view.on(a, d, side), color);
+      // the wind's label stays clear of the child's arrow, which starts at d
+      const middle = shared.door === 'wind' && d < 0.2 ? d + 0.12 : d / 2;
+      const [x, y] = view.on(a, middle, side * 2.1);
+      label(t('{n} cm', { n: num(cm(d)) }), x, y, color);
+    }
+  }
+
+  function doorArrows(view, a) {
+    const r = machine(), set = setting(), duel = shared.door === 'duel';
+    const up = a - Math.PI / 2;                 // the way the child pushes
+    // the elephant's arrow is 0.55 m long; in the duel the child's is in true proportion
+    const perN = duel ? 0.55 * view.s / r.load : 0.6 * view.s / PUSH;
+    const tip = (from, angle, length) => [from[0] + Math.cos(angle) * length, from[1] + Math.sin(angle) * length];
+    if (duel) {
+      const from = view.on(a, set.a, -THICK / 2), length = r.load * perN;
+      arrow(...from, up + Math.PI, length, ORANGE);
+      const [x, y] = tip(from, up + Math.PI, length);
+      label(inN(num(r.load)), x - 8, y - 4, ORANGE, 'right');
+    }
+    if (!duel && cur().phase === 'ready') return;
+    const mine = r.outcome === 'stuck' ? PUSH : r.force;
+    // in the wind it starts on the far side of the door, so that a small force isn't hidden
+    const from = view.on(a, set.b, duel ? THICK / 2 : -THICK / 2);
+    const length = Math.max(duel ? 9 : 16, mine * perN);
+    arrow(...from, up, length, TEAL);
+    const [x, y] = tip(from, up, length);
+    label(inN(force(mine)), x + 8, y - (duel ? 2 : 10), TEAL, 'left');
+  }
+
+  function doorWords(view, a) {
+    label(t('seen from above'), 8, 12, SOFT, 'left');
+    label(t('hinge'), ...view.px(-0.09, -0.15), WHITE, 'right');
+    const handle = view.on(a, DOOR.handle);
+    if (shared.door === 'wind') {
+      label(t('wind'), W - 8, 12, WHITE, 'right');
+      label(t('handle'), ...view.on(a, DOOR.width + 0.17), WHITE);
+    } else {
+      const spot = view.px(1.02, -0.2);
+      line([handle, [spot[0], spot[1] + 6]], 'rgba(232,236,248,0.6)', 1);
+      label(t('handle'), ...spot, WHITE, 'left');
+    }
+  }
+
+  function drawDoor() {
+    const view = doorView(), a = doorAngle(), set = setting();
+    drawRoom(view);
+    if (shared.door === 'wind') drawWind(view);
+    drawDoorLeaf(view, a);
+    doorTravel(view, a);
+    if (shared.door === 'duel') drawElephant(view, a, set.a);
+    drawChild(view, a, set.b);
+    drawHinge(view);
+    doorMeasures(view, a);
+    doorArrows(view, a);
+    doorWords(view, a);
+  }
+
   // ---------- Archimedes' lever ----------
 
   function drawArchimedes() {
@@ -1237,6 +1625,7 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
     if (arch.on) drawArchimedes();
+    else if (shared.tab === 'door') drawDoor();
     else {
       easeBox(0);
       drawMachine();
@@ -1260,7 +1649,7 @@
     const dt = lastTs === null ? 0 : Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     const st = arch.on ? arch : cur();
-    const zooming = !arch.on && easeBox(dt);
+    const zooming = !arch.on && shared.tab !== 'door' && easeBox(dt);
     if (st.phase === 'moving') {
       st.time += dt;
       if (st.time >= (arch.on ? 3 : duration(st))) finish();
