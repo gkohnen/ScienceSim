@@ -1,0 +1,110 @@
+/* Styles specific to "Lift an elephant". */
+
+[hidden] { display: none !important; }
+
+.stage canvas { background: #101523; }
+
+/* ---------- Mode switch ---------- */
+.mode {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 16px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mode-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--accent);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.mode-btn + .mode-btn { border-left: 2px solid var(--accent); }
+.mode-btn[aria-checked="true"] { background: var(--accent); color: var(--accent-text); }
+.mode-btn:focus-visible { outline: 3px solid var(--link); outline-offset: -3px; }
+
+/* ---------- Controls ---------- */
+.question { margin: 0 0 14px; font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
+.ctl-label { font-weight: 600; font-size: 0.95rem; }
+.badge {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 2px dashed var(--accent);
+  border-radius: 999px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { border-color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
+.fine { margin-top: 6px; }
+.fine .chip { min-width: 90px; }
+input[type="range"], select { min-height: 40px; }
+
+.guess { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; border-radius: 12px; }
+.guess.long { grid-template-columns: 1fr; }
+.guess-btn { min-height: 52px; padding: 8px 6px; border-width: 2px; }
+.guess-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.guess.nudge { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.guess-hint { margin: 6px 0; min-height: 1.4em; font-weight: 700; text-align: center; }
+.main-buttons { margin-bottom: 18px; }
+.main-buttons .btn, .arch-open .btn { flex: 1 1 100%; }
+.num { white-space: nowrap; }
+.btn { min-height: 44px; }
+.btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+
+/* ---------- Energy bars ---------- */
+.energy { padding: 8px 14px 10px; border-top: 1px solid var(--border); }
+.ebar { margin-top: 4px; font-size: 0.8rem; }
+.ebar-head { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+.ebar-head span:last-child { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ebar-track {
+  display: flex;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.ebar-fill { height: 100%; width: 0; flex: none; }
+.ebar-fill.in { background: #3d8bff; }
+.ebar-fill.out { background: #12b39a; }
+.ebar-fill.speed { background: repeating-linear-gradient(45deg, #ff9f0a 0 4px, #7a4a05 4px 8px); }
+.energy-note { margin: 4px 0 0; min-height: 1.3em; font-size: 0.8rem; color: var(--muted); }
+
+/* Long formulas wrap on a phone instead of scrolling. */
+.formula { white-space: normal; }
+
+/* ---------- Message under the canvas ---------- */
+.msg:not(:empty) {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  background: var(--surface-2);
+}
+.msg p { margin: 0; }
+.msg p + p { margin-top: 4px; }
+.msg p:first-child { font-weight: 700; }
+
+@media (max-width: 480px) {
+  .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

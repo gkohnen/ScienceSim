@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="lift.title">Lift an elephant · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:lift.meta" content="Can a child lift an elephant? Guess, then try a seesaw, pulleys and a ramp. See what less force really costs.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="lift.css?v=f1434d88">
+</head>
+<body data-sim="lift">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Lift an elephant</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Lift an elephant">Lift an elephant</h1>
+      <p data-i18n="Can a child lift an elephant?">Can a child lift an elephant?</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage" id="stage">
+          <canvas id="scene" role="img" aria-label=""></canvas>
+
+          <div class="energy" id="energy">
+            <div class="ebar">
+              <div class="ebar-head"><span id="e-in-name"></span><span id="e-in"></span></div>
+              <div class="ebar-track"><div class="ebar-fill in" id="e-in-bar"></div></div>
+            </div>
+            <div class="ebar">
+              <div class="ebar-head"><span id="e-out-name"></span><span id="e-out"></span></div>
+              <div class="ebar-track"><div class="ebar-fill out" id="e-out-bar"></div><div class="ebar-fill speed" id="e-speed-bar"></div></div>
+            </div>
+            <p class="energy-note" id="e-note"></p>
+          </div>
+
+          <div class="msg" id="msg" aria-live="polite"></div>
+
+          <div class="readouts" id="readouts">
+            <div class="readout"><span class="label" data-i18n="lift.r.force">Your force</span><span class="value" id="r-force">–</span></div>
+            <div class="readout"><span class="label" data-i18n="lift.r.weight">Elephant's weight</span><span class="value" id="r-weight">–</span></div>
+            <div class="readout"><span class="label" data-i18n="lift.r.you">You move</span><span class="value" id="r-you">–</span></div>
+            <div class="readout"><span class="label" data-i18n="lift.r.elephant">Elephant moves</span><span class="value" id="r-load">–</span></div>
+            <div class="readout"><span class="label" data-i18n="lift.r.machine">Machine</span><span class="value" id="r-machine">–</span></div>
+            <div class="readout"><span class="label" id="best-label"></span><span class="value" id="r-best">–</span></div>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <div class="mode" id="modes" role="radiogroup" aria-label="Which machine?" data-i18n-attr="aria-label:lift.modes">
+            <button type="button" class="mode-btn" data-mode="seesaw" role="radio" aria-checked="true" data-i18n="lift.mode.seesaw">Seesaw</button>
+            <button type="button" class="mode-btn" data-mode="pulleys" role="radio" aria-checked="false" tabindex="-1" data-i18n="lift.mode.pulleys">Pulleys</button>
+            <button type="button" class="mode-btn" data-mode="ramp" role="radio" aria-checked="false" tabindex="-1" data-i18n="lift.mode.ramp">Ramp</button>
+          </div>
+
+          <div id="arch-intro" hidden>
+            <p class="badge" data-i18n="lift.arch.badge">Thought experiment</p>
+            <p data-i18n="lift.arch.text">Archimedes is said to have claimed: with a long enough lever I could move the Earth. Suppose he weighs 60 kg and lifts it by just 1 mm. How far must his end move?</p>
+          </div>
+
+          <p class="question" id="question"></p>
+          <div class="guess" id="guess" role="group" aria-label="Your guess" data-i18n-attr="aria-label:lift.guess"></div>
+          <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+          <div class="buttons main-buttons">
+            <button type="button" class="btn primary" id="main"></button>
+            <button type="button" class="btn" id="arch-back" data-i18n="lift.arch.back" hidden>Back to the seesaw</button>
+          </div>
+
+          <div id="machine-controls">
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="lift.which">Which elephant?</span></div>
+              <div class="chips" id="loads" role="group" aria-label="Which elephant?" data-i18n-attr="aria-label:lift.which"></div>
+            </div>
+
+            <div id="set-seesaw-baby">
+              <div class="control">
+                <div class="control-head">
+                  <label for="pivot" data-i18n="lift.pivot">Move the pivot</label>
+                  <span class="num" id="pivot-val"></span>
+                </div>
+                <input type="range" id="pivot">
+              </div>
+              <div class="control">
+                <div class="control-head">
+                  <label for="seat" data-i18n="lift.seat">Move your seat</label>
+                  <span class="num" id="seat-val"></span>
+                </div>
+                <input type="range" id="seat">
+              </div>
+            </div>
+
+            <div class="control" id="set-seesaw-adult">
+              <div class="control-head">
+                <label for="arm" data-i18n="lift.arm">How far from the pivot do you sit?</label>
+                <span class="num" id="arm-val"></span>
+              </div>
+              <input type="range" id="arm">
+              <div class="chips fine">
+                <button type="button" class="chip" id="arm-less"></button>
+                <button type="button" class="chip" id="arm-more"></button>
+              </div>
+              <p class="hint" data-i18n="lift.arm.hint">The big elephant stays 1 m from the pivot.</p>
+            </div>
+
+            <div class="control" id="set-pulleys">
+              <div class="control-head"><span class="ctl-label" data-i18n="lift.ropes">How many ropes hold the elephant?</span></div>
+              <div class="chips" id="ropes" role="group" aria-label="How many ropes hold the elephant?" data-i18n-attr="aria-label:lift.ropes"></div>
+            </div>
+
+            <div class="control" id="set-ramp">
+              <div class="control-head">
+                <label for="length" data-i18n="lift.length">How long is the ramp?</label>
+                <span class="num" id="length-val"></span>
+              </div>
+              <input type="range" id="length">
+              <div class="chips fine" id="length-fine">
+                <button type="button" class="chip" id="length-less"></button>
+                <button type="button" class="chip" id="length-more"></button>
+              </div>
+              <p class="hint" data-i18n="lift.length.hint">The ramp is always 1 m high.</p>
+            </div>
+
+            <div class="control">
+              <div class="control-head"><label for="planet" data-i18n="lift.where">Which planet?</label></div>
+              <select id="planet"></select>
+            </div>
+          </div>
+          <div class="buttons arch-open">
+            <button type="button" class="btn" id="arch-open" data-i18n="lift.arch.open">Could Archimedes move the Earth?</button>
+          </div>
+
+          <p class="hint" data-i18n="lift.tip">Tip: you can press <kbd>Space</kbd> for the big button.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="lift.learn.p1"><strong>Less force always costs more distance. You never get anything for free.</strong></p>
+        <ul>
+          <li data-i18n="lift.learn.l1"><strong>Seesaw.</strong> Weight times distance from the pivot decides who goes down. A light child far away can beat a heavy elephant close by. But the child has to travel much further than the elephant.</li>
+          <li data-i18n="lift.learn.l2"><strong>Pulleys.</strong> Several ropes share the weight. But every one of them must get shorter. With 4 ropes you pull 4 times as much rope.</li>
+          <li data-i18n="lift.learn.l3"><strong>Ramp.</strong> A longer ramp is gentler, so you push less hard. But you push much further.</li>
+          <li data-i18n="lift.learn.l4"><strong>Other planets.</strong> The seesaw uses your weight, and your weight changes just like the elephant's. Pulleys and ramp use your muscles, and those do not change.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="lift.try.1">Balance the baby elephant exactly. Hint: pivot 60 cm from the elephant, you 2 m from the pivot. Guess first!</li>
+          <li data-i18n="lift.try.2">Lift the baby elephant with the shortest seesaw you can.</li>
+          <li data-i18n="lift.try.3">How many ropes do you need for the baby elephant? Guess, then pull.</li>
+          <li data-i18n="lift.try.4">The big elephant: how far from the pivot must you sit?</li>
+          <li data-i18n="lift.try.5">Go to the Moon. Try the seesaw, then the pulleys. Which one got easier?</li>
+          <li data-i18n="lift.try.6">Find the magic number 167 in all three machines: a 166.7 m arm, 167 ropes and a 166.7 m ramp.</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="lift.old.p1">Work is force times distance. A machine can change the force and the distance, but the work is the same on both sides.</p>
+          <div class="formula" data-i18n="lift.old.f1">work = force × distance</div>
+          <p data-i18n="lift.old.p2">Seesaw: the turning effect (torque) is force times the distance to the pivot. It balances when both sides are equal. Gravity <var>g</var> is on both sides, so it cancels.</p>
+          <div class="formula" data-i18n="lift.old.f2">m₁ · a = m₂ · b</div>
+          <p data-i18n="lift.old.p3">Pulleys: each rope carries an equal share of the weight.</p>
+          <div class="formula" data-i18n="lift.old.f3">pulley force = weight / number of ropes</div>
+          <p data-i18n="lift.old.p4">Ramp: to lift a mass <var>m</var> by a height <var>h</var> along a ramp of length <var>L</var>:</p>
+          <div class="formula" data-i18n="lift.old.f4">ramp force = m · g · h / L</div>
+          <p data-i18n="lift.old.p5">Archimedes: the lever must be so long that his end moves a distance <var>d</var>. <var>M</var> is the Earth's mass, worked out from its GM.</p>
+          <div class="formula">d = M · h / m ≈ 6 × 10²⁴ × 0.001 / 60 ≈ 10²⁰ m</div>
+          <p data-i18n="lift.old.p6">What is simplified: there is no friction. Real pulleys, wheels and pivots lose energy to friction as heat, so you always put in more than you get out. The beam, ropes and pulleys weigh nothing (a real 167 m beam would weigh far more than the elephant). Everything is lifted slowly and steadily.</p>
+          <p data-i18n="lift.old.p7">Your muscle force is taken as 294 N everywhere, and you are strapped to the floor. Without the strap, on the Moon you would lift yourself instead of the elephant. The seesaw stops after a small tilt. We imagine a warm lab full of air on every planet, and for the giant planets gravity is measured at the cloud tops.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="lift.footer">No friction, and the beam, ropes and pulleys weigh nothing. Real machines need more effort.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=673ab8fb"></script>
+  <script src="../../assets/js/bodies.js?v=bb1287b3"></script>
+  <script src="i18n.js?v=82f88c46"></script>
+  <script src="machines.js?v=102543b4"></script>
+  <script src="art.js?v=94270c62"></script>
+  <script src="lift.js?v=6f1536dd"></script>
+</body>
+</html>

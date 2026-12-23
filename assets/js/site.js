@@ -128,8 +128,9 @@ const Site = (() => {
 
   const SIMS = [
     { id: 'projectile',   path: 'sims/projectile/',   title: 'Projectile motion',           blurb: 'Launch a ball on Earth, the Moon or other planets. Why does it fly in a curve?', next: ['cannon', 'pendulum', 'float', 'particles'] },
-    { id: 'pendulum',     path: 'sims/pendulum/',     title: 'Pendulum',                    blurb: 'What makes a swing faster or slower: the string, the weight, or the angle?', next: ['projectile', 'cannon', 'rabbits-foxes'] },
-    { id: 'float',        path: 'sims/float/',        title: 'Float or sink?',              blurb: 'Why does a huge steel ship float when a small steel ball sinks?', next: ['projectile', 'solar-system', 'rabbits-foxes', 'particles'] },
+    { id: 'pendulum',     path: 'sims/pendulum/',     title: 'Pendulum',                    blurb: 'What makes a swing faster or slower: the string, the weight, or the angle?', next: ['projectile', 'cannon', 'rabbits-foxes', 'lift'] },
+    { id: 'float',        path: 'sims/float/',        title: 'Float or sink?',              blurb: 'Why does a huge steel ship float when a small steel ball sinks?', next: ['projectile', 'solar-system', 'rabbits-foxes', 'particles', 'lift'] },
+    { id: 'lift',         path: 'sims/lift/',         title: 'Lift an elephant',            blurb: 'Can a child lift an elephant?', next: ['float', 'pendulum'] },
     { id: 'particles',    path: 'sims/particles/',    title: 'The particle box',            blurb: 'What really happens when ice melts?', next: ['projectile', 'solar-system', 'hide-survive'] },
     { id: 'cannon',       path: 'sims/cannon/',       title: 'Cannons, rockets and orbits', blurb: "Why doesn't the Moon fall? How fast must you go to escape a planet?", next: ['solar-system', 'projectile'] },
     { id: 'seasons',      path: 'sims/seasons/',      title: 'Seasons & day length',        blurb: 'Why are winter days short and summer days long?', next: ['moon', 'solar-system'] },
@@ -165,6 +166,8 @@ const Site = (() => {
       'Float or sink?': 'Flotte ou coule\u00a0?',
       'Why does a huge steel ship float when a small steel ball sinks?':
         'Pourquoi un énorme bateau en acier flotte-t-il, alors qu’une petite bille en acier coule\u00a0?',
+      'Lift an elephant': 'Soulever un éléphant',
+      'Can a child lift an elephant?': 'Un enfant peut-il soulever un éléphant\u00a0?',
       'The particle box': 'La boîte à particules',
       'What really happens when ice melts?': 'Que se passe-t-il vraiment quand la glace fond\u00a0?',
       'Cannons, rockets and orbits': 'Canons, fusées et orbites',
@@ -214,6 +217,8 @@ const Site = (() => {
       'Float or sink?': 'Drijven of zinken?',
       'Why does a huge steel ship float when a small steel ball sinks?':
         'Waarom blijft een reusachtig stalen schip drijven, terwijl een kleine stalen kogel zinkt?',
+      'Lift an elephant': 'Een olifant optillen',
+      'Can a child lift an elephant?': 'Kan een kind een olifant optillen?',
       'The particle box': 'De deeltjesdoos',
       'What really happens when ice melts?': 'Wat gebeurt er echt als ijs smelt?',
       'Cannons, rockets and orbits': 'Kanonnen, raketten en banen',
