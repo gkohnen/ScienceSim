@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="gears.title">Gear workshop · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:gears.meta" content="Why does a bike have gears? Turn toothed wheels, ride up a hill and build a clock. See why you never get anything for free.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="gears.css?v=284d1261">
+</head>
+<body data-sim="gears">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Gear workshop</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="gears.h1">Gear workshop</h1>
+      <p data-i18n="gears.sub">Why does a bike have gears?</p>
+    </section>
+
+    <div class="sim">
+      <div>
+        <div class="stage" id="stage">
+          <canvas id="scene" role="img" aria-label=""></canvas>
+
+          <div class="energy" id="energy" hidden>
+            <div class="ebar">
+              <div class="ebar-head"><span data-i18n="gears.energy.in">Energy you put in</span><span id="e-in"></span></div>
+              <div class="ebar-track"><div class="ebar-fill in" id="e-in-bar"></div></div>
+            </div>
+            <div class="ebar">
+              <div class="ebar-head"><span data-i18n="gears.energy.out">Energy to climb the hill</span><span id="e-out"></span></div>
+              <div class="ebar-track"><div class="ebar-fill out" id="e-out-bar"></div></div>
+            </div>
+          </div>
+
+          <div class="msg" id="msg" aria-live="polite"></div>
+          <div class="readouts" id="readouts"></div>
+
+          <div class="list" id="rides" hidden>
+            <h3 data-i18n="gears.rides">Your rides</h3>
+            <table class="results">
+              <thead><tr><th data-i18n="gears.rides.gear">Gear (front/back)</th><th data-i18n="gears.rides.force">Force</th><th data-i18n="gears.rides.turns">Pedal turns</th></tr></thead>
+              <tbody id="rides-body"></tbody>
+            </table>
+          </div>
+
+          <div class="list" id="slow-list" hidden>
+            <h3 data-i18n="gears.slow.list">Time for one turn of the last wheel, by number of pairs</h3>
+            <ol class="times" id="times"></ol>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <div class="mode" id="modes" role="radiogroup" aria-label="What to build?" data-i18n-attr="aria-label:gears.modes">
+            <button type="button" class="mode-btn" data-mode="two" role="radio" aria-checked="true" data-i18n="gears.mode.two">Two wheels</button>
+            <button type="button" class="mode-btn" data-mode="bike" role="radio" aria-checked="false" tabindex="-1" data-i18n="gears.mode.bike">Bike</button>
+            <button type="button" class="mode-btn" data-mode="clock" role="radio" aria-checked="false" tabindex="-1" data-i18n="gears.mode.clock">Clock</button>
+          </div>
+
+          <div id="slow-intro" hidden>
+            <p class="badge" data-i18n="gears.slow.badge">Thought experiment</p>
+            <p data-i18n="gears.slow.text">Every pair of wheels turns 10 times slower than the one before. The first wheel turns once per second.</p>
+          </div>
+
+          <p class="question" id="question"></p>
+          <div class="guess-groups" id="guess"></div>
+          <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+          <div class="buttons main-buttons">
+            <button type="button" class="btn primary" id="main"></button>
+            <button type="button" class="btn" id="second" hidden></button>
+          </div>
+
+          <div id="set-two">
+            <div id="wheel-rows"></div>
+            <div class="buttons row-buttons">
+              <button type="button" class="btn" id="add" data-i18n="gears.add">+ Add a wheel</button>
+              <button type="button" class="btn" id="remove" data-i18n="gears.remove">− Remove a wheel</button>
+            </div>
+            <div class="buttons open-buttons">
+              <button type="button" class="btn" id="open-trio" data-i18n="gears.trio.open">Three wheels that all touch?</button>
+            </div>
+          </div>
+
+          <div id="set-bike" hidden>
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="gears.road">Which road?</span></div>
+              <div class="chips" id="roads" role="group" aria-label="Which road?" data-i18n-attr="aria-label:gears.road"></div>
+            </div>
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="gears.front">Front cog (teeth)</span></div>
+              <div class="chips" id="fronts" role="group" aria-label="Front cog (teeth)" data-i18n-attr="aria-label:gears.front"></div>
+            </div>
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="gears.back">Back cog (teeth)</span></div>
+              <div class="chips" id="backs" role="group" aria-label="Back cog (teeth)" data-i18n-attr="aria-label:gears.back"></div>
+            </div>
+          </div>
+
+          <div id="set-clock" hidden>
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="gears.slots">1. Tap a wheel</span></div>
+              <div class="slots" id="slots" role="group" aria-label="The four wheels of the clock" data-i18n-attr="aria-label:gears.slots.label"></div>
+            </div>
+            <div class="control">
+              <div class="control-head"><span class="ctl-label" data-i18n="gears.box">2. Pick its teeth from the box</span></div>
+              <div class="chips box" id="box" role="group" aria-label="The box of wheels" data-i18n-attr="aria-label:gears.box.label"></div>
+            </div>
+            <div class="buttons open-buttons">
+              <button type="button" class="btn" id="open-slow" data-i18n="gears.slow.open">The slowest wheel in the world</button>
+            </div>
+          </div>
+
+          <p class="hint" data-i18n="gears.tip">Tip: you can press <kbd>Space</kbd> for the big button.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="gears.learn.p1"><strong>You never get anything for free.</strong></p>
+        <ul>
+          <li data-i18n="gears.learn.l1"><strong>Small wheel drives big:</strong> slower, but stronger. <strong>Big drives small:</strong> faster, but weaker.</li>
+          <li data-i18n="gears.learn.l2"><strong>Neighbours</strong> turn opposite ways. A bike <strong>chain</strong> keeps both wheels turning the same way.</li>
+          <li data-i18n="gears.learn.l3"><strong>Bike:</strong> an easy gear needs less force, but more pedalling: good for a hill. A hard gear needs fewer pedal turns: good on a flat road. <strong>That is why a bike has gears.</strong></li>
+          <li data-i18n="gears.learn.l4"><strong>Clock:</strong> it uses two pairs of wheels. If the first pair makes it 2 times slower and the second pair 5 times slower, together they make it 10 times slower.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <p data-i18n="gears.try.intro">Guess first, each time.</p>
+        <ol>
+          <li data-i18n="gears.try.1">Let a small wheel drive a big one. Then swap them.</li>
+          <li data-i18n="gears.try.2">Make a row of five wheels. Which way does the last one turn?</li>
+          <li data-i18n="gears.try.3">Take wheels of 8 and 10 teeth. The painted teeth start side by side. After how many turns are they side by side again?</li>
+          <li data-i18n="gears.try.4">Ride up the hill in three different gears.</li>
+          <li data-i18n="gears.try.5">Find two different pairs of cogs that give the same gear.</li>
+          <li data-i18n="gears.try.6">Build the clock with the fewest teeth.</li>
+          <li data-i18n="gears.try.7">⭐ Put both hands of the clock on the same centre.</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p style="margin-top:10px" data-i18n="gears.old.ratio">For two wheels:</p>
+          <div class="formula" data-i18n="gears.old.f1">ratio = teeth on the driven wheel / teeth on the driving wheel</div>
+          <p data-i18n="gears.old.chain">Ratios multiply along a chain. A wheel in between changes the direction, not the ratio.</p>
+          <p data-i18n="gears.old.force">The teeth push equally hard on both wheels. On the big wheel they push further from the axle, so their moment (torque) is larger:</p>
+          <div class="formula" data-i18n="gears.old.f2">moment = force × radius</div>
+          <p data-i18n="gears.old.power">Turning speed × moment is the same on both sides.</p>
+          <p data-i18n="gears.old.meet">The painted teeth are side by side again after the least common multiple of the two numbers of teeth: for 8 and 10 that is 40 teeth, which is 5 turns and 4 turns.</p>
+          <p data-i18n="gears.old.bike">Bike: child and bike weigh 40 kg together, the hill rises 1 m for every 10 m of road, the wheel is 2.0 m around and the pedal arm is 15 cm. The average force on the pedals is:</p>
+          <div class="formula" data-i18n="gears.old.f3">force = weight part along the road × distance ridden per pedal turn / pedal circle</div>
+          <p data-i18n="gears.old.slow">The slow chain: with n pairs, the last wheel needs 10ⁿ seconds for one turn.</p>
+          <p data-i18n="gears.old.simple">What is simplified: there is no friction. Real gears lose energy to friction as heat, and a very long chain of wheels would not even start. The wheels weigh nothing and you ride steadily. The force on the pedal is an average: really it is strong when the pedal goes down and weak at the top and bottom. The force arrows at the teeth are drawn straight along the turning direction, while real teeth push slightly at an angle. The teeth are a bit shorter than on many real gears.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="gears.footer">No friction: real gears lose some energy as heat.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=f364d929"></script>
+  <script src="i18n.js?v=2527a701"></script>
+  <script src="trains.js?v=70be92c3"></script>
+  <script src="teeth.js?v=11bacaed"></script>
+  <script src="art.js?v=e430eab8"></script>
+  <script src="gears.js?v=eb313a9f"></script>
+</body>
+</html>
