@@ -1349,6 +1349,7 @@
     row.hidden = !scan.review;
     row.classList.toggle('empty', scan.selected == null);
     row.innerHTML = '';
+    $('scan-said').textContent = '';
     if (!scan.review) return;
     const colours = scan.pyra ? Pyra.COLORS : [0, 1, 2, 3, 4, 5];
     const now = scan.selected == null ? null : pictureColours(scan.step)[scan.selected];
@@ -1367,10 +1368,12 @@
 
   function fix(color, byKeyboard) {
     if (!scan.review || scan.reading || scan.selected == null) return;
-    scan.fixes[scan.step].set(scan.selected, color);
-    if (dbg) dbg.fix(scan.step, scan.selected, color);
+    const cell = scan.selected;
+    scan.fixes[scan.step].set(cell, color);
+    if (dbg) dbg.fix(scan.step, cell, color);
     scan.selected = null;
     render();
+    tell(cell);
     if (byKeyboard) view.focus();
   }
 
@@ -1378,6 +1381,20 @@
     scan.selected = cell;
     renderColours();
     drawView();
+    if (cell != null) tell(cell);
+  }
+
+  // For screen readers only: which sticker is chosen, and its colour. A triangle's stickers are
+  // counted row by row from the top, each row from left to right.
+  function tell(cell) {
+    const colours = pictureColours(scan.step);
+    let n = cell + 1;
+    if (scan.pyra) {
+      const { bary, down } = PSTEPS[scan.step], at = patches();
+      const row = bary.map((b) => (down ? Math.floor(b[2] * 3) : 2 - Math.floor(b[0] * 3)));
+      n = at.map((_, i) => i).sort((i, j) => row[i] - row[j] || at[i].c[0] - at[j].c[0]).indexOf(cell) + 1;
+    }
+    $('scan-said').textContent = t('Sticker {n} of {total}: {color}', { n, total: colours.length, color: t(COLOR_WORDS[colours[cell]]) });
   }
 
   // A tap on the frozen picture: the nearest sticker.

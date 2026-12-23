@@ -220,8 +220,9 @@
       }
     }
 
-    // Even cubes have no middle sticker to carry the face letter: write it in a circle.
-    if (!(n % 2) && S.labels) {
+    // Even cubes have no middle sticker to carry the face letter: write it in a circle. Not
+    // while there are question marks: the circle would cover some of them.
+    if (!(n % 2) && S.labels && !S.marks.size) {
       ctx.font = `700 ${Math.round(Math.min(w, h) * 0.08)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -514,6 +515,15 @@
 
   function msg(text) { $('msg').innerHTML = text || ''; }
 
+  const scanning = () => !!(window.RubikScan && RubikScan.state.on);
+  // The helper and the repeat experiment wait for the camera scanner to be closed.
+  function refuseWhileScanning() {
+    if (!scanning()) return false;
+    msg(t('First finish your scan, or press "Cancel".'));
+    $('msg').scrollIntoView({ block: 'nearest' });
+    return true;
+  }
+
   // Any move the player makes stops the helper and the repeat experiment.
   function userTakesOver() {
     cancelWait();
@@ -649,6 +659,7 @@
 
   // fast: a shortest solution instead of the beginner's method (2×2 only).
   function startHelp(fast) {
+    if (refuseWhileScanning()) return;
     if (S.paint != null) return;
     cancelWait();
     if (S.repeat) stopRepeat();
@@ -678,6 +689,7 @@
     const slow = isBig() || isPyra();
     if (slow) msg(t('Thinking…'));
     setTimeout(() => {
+      if (scanning()) return;            // a scan was started meanwhile
       let res;
       try { res = fast ? Two.solve(S.cube) : P.solve(S.cube); } catch (e) { msg(t('Sorry, the helper got stuck on this one.')); return; }
       if (res.problems) {
@@ -808,6 +820,7 @@
   // ---------- Painting a real cube ----------
 
   function startPaint() {
+    if (scanning()) $('scan-cancel').click();      // painting takes the scanner's place
     if (S.paint != null) { endPaint(false); return; }
     cancelWait(); stopHelp(); stopRepeat();
     if (busy()) return;
@@ -874,7 +887,7 @@
   // puzzle was held: see readScan().
   function useScan(cube, result = {}) {
     S.queue = []; S.anim = null;
-    if (S.paint != null) endPaint(false);      // "Paint the colours" was pressed during the scan
+    stopAll();                                 // nothing from before the scan goes on
     S.marks.clear();
     // The stickers the scanner wasn't sure of, as places on the screen puzzle.
     const doubt = result.doubt || [];
@@ -890,6 +903,14 @@
       marks = marks.map((i) => turned.indexOf(own[i]));
       cube = turned.map(Number);
     }
+    // Turns the puzzle to show the question marks. Returns what to add to the message.
+    const showMarks = (keepUsual) => {
+      const v = markView(S.marks, keepUsual);
+      S.yawTarget = S.yaw + wrapAngle(v.yaw - S.yaw);
+      S.pitchTarget = v.pitch;
+      if (!v.hidden) return '';
+      return ' ' + (isPyra() ? t('Drag the Pyraminx to see all the question marks.') : t('Drag the cube to see all the question marks.'));
+    };
     const problems = P.check(cube);
     if (!problems.length && result.status !== 'bad' && result.status !== 'none') {
       S.cube = cube; S.base = P.clone(cube); S.history = [];
@@ -899,7 +920,9 @@
       const ending = isPyra() ? t('Check that the screen Pyraminx looks like yours, then press "Solve it step by step".')
         : two() ? t('Check that the screen cube looks like yours, then press "Learn the method" or "Fastest way".')
           : t('Check that the screen cube looks like yours, then press "Solve it step by step".');
-      msg(scanOpening(result) + ' ' + ending);
+      // With white on top the player is asked to turn their cube to match the usual view.
+      const more = showMarks(!!(result.hold && result.hold.whiteUp));
+      msg(scanOpening(result) + more + ' ' + ending);
       return;
     }
     startPaint();                       // Cancel goes back to the cube from before the scan
@@ -907,10 +930,34 @@
     S.marks = new Set(marks);
     $('paint-scan').hidden = false;
     showPaintProblems(problems);
-    msg(result.status === 'none' ? t('Tap the stickers that differ from your cube to fix them, then press "Check my cube".')
+    const more = showMarks(false);
+    msg((result.status === 'none' ? t('Tap the stickers that differ from your cube to fix them, then press "Check my cube".')
       : isPyra() ? t('These four pictures don\'t make a real Pyraminx. Compare the stickers with your Pyraminx, above all the ones with a question mark. Tap to fix them, then press "Check my cube".')
-        : t('These six pictures don\'t make a real cube. Compare the stickers with your cube, above all the ones with a question mark. Tap to fix them, then press "Check my cube".'));
+        : t('These six pictures don\'t make a real cube. Compare the stickers with your cube, above all the ones with a question mark. Tap to fix them, then press "Check my cube".')) + more);
     afterChange();
+  }
+
+  // The view that shows the most question marks: { yaw, pitch } in radians, and how many marks
+  // stay hidden in it. A tie goes to the usual view, then to the smallest turn from it.
+  function markView(marks, keepUsual) {
+    const pyra = isPyra();
+    const usual = { yaw: (pyra ? -42 : FRONT_YAW.F) * DEG, pitch: (pyra ? 14 : PITCH) * DEG };
+    // A cube's mark is a markKey (position|direction), a Pyraminx's is a sticker number.
+    const normals = [...marks].map((m) => (pyra ? Pyra.spots[m].n : m.split('|')[1].split(',').map(Number)));
+    const views = [usual];
+    if (!keepUsual) {
+      const yaws = pyra ? Array.from({ length: 12 }, (_, i) => -42 + 30 * i) : Object.values(FRONT_YAW);
+      for (const yaw of yaws) {
+        for (const pitch of pyra ? [14, -35] : [PITCH, -PITCH]) views.push({ yaw: yaw * DEG, pitch: pitch * DEG });
+      }
+    }
+    const turn = (v) => Math.abs(wrapAngle(v.yaw - usual.yaw)) + Math.abs(v.pitch - usual.pitch);
+    let best = null;
+    for (const v of views) {
+      const seen = normals.filter((n) => rotF(rotF(n, 1, v.yaw), 0, v.pitch)[2] > 0.3).length;
+      if (!best || seen > best.seen || (seen === best.seen && turn(v) < turn(best.v))) best = { v, seen };
+    }
+    return { yaw: best.v.yaw, pitch: best.v.pitch, hidden: normals.length - best.seen };
   }
 
   // What really happened during the scan.
@@ -1004,6 +1051,7 @@
   // ---------- Repeat experiment ----------
 
   function startRepeat() {
+    if (refuseWhileScanning()) return;
     if (S.paint != null) return;
     cancelWait();
     const seq = P.parseSeq($('rep-seq').value);
@@ -1269,7 +1317,7 @@
 
   function setSize(n, quiet) {
     n = n === 'pyra' ? 'pyra' : SIZES.includes(+n) ? +n : 3;
-    if (window.RubikScan && RubikScan.state.on) $('scan-cancel').click();
+    if (scanning()) $('scan-cancel').click();
     cancelWait(); stopHelp(); stopRepeat();
     if (S.paint != null) endPaint(false);
     S.size = n;
@@ -1356,6 +1404,9 @@
   $('help-step').addEventListener('click', () => { if (S.help && !busy()) { S.help.playing = true; S.help.stopAt = S.help.pos; S.help.wait = 0; renderHelp(); } });
   $('help-stop').addEventListener('click', () => { stopHelp(); setFront('F'); });
   $('paint').addEventListener('click', startPaint);
+  // A cancelled scan takes "First finish your scan" with it. startPaint() and setSize() cancel
+  // by clicking too, and write their own messages afterwards.
+  for (const id of ['scan-cancel', 'scan-choose-cancel']) $(id).addEventListener('click', () => msg(''));
   $('paint-done').addEventListener('click', paintDone);
   $('paint-grey').addEventListener('click', paintGrey);
   $('paint-cancel').addEventListener('click', () => endPaint(false));

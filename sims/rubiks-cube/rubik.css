@@ -192,7 +192,11 @@ code {
 .scan-box .btn { color: inherit; }
 /* The scanner is dark in both themes, so its plain buttons must be too. */
 .scan-box .btn:not(.primary) { background: #1d2436; border-color: #3a4358; }
+.scan-box .btn.primary { background: #ff7a33; border-color: #ff7a33; color: #1a0d04; }
+.scan-box .btn.primary:hover { background: #ff935a; border-color: #ff935a; }
 .scan-box [hidden] { display: none !important; }
+/* Read out by screen readers, not shown. */
+.scan-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .stage canvas.scan-view.review { cursor: pointer; }
 .scan-view:focus-visible { outline: 3px solid #ff7a33; outline-offset: 2px; }
 /* The instruction, with the little turning puzzle beside it */
@@ -252,4 +256,5 @@ code {
 .scan-thumb span { width: var(--cell, 10px) !important; height: var(--cell, 10px) !important; }
 .scan-thumb.tri { display: block; padding: 2px; }
 .seg .btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.face-grid .btn.inner { color: #3ec9ff; }
+.face-grid .btn.inner { color: #00648c; }
+@media (prefers-color-scheme: dark) { .face-grid .btn.inner { color: #3ec9ff; } }
