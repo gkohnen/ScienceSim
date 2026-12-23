@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="hs.title">Hide and survive · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:hs.meta" content="How can a whole group of beetles change colour if no beetle ever does? Be a hungry bird, guess, and test it.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="hide.css?v=cf007192">
+</head>
+<body data-sim="hide-survive">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Hide and survive</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Hide and survive">Hide and survive</h1>
+      <p class="big-q" data-i18n="hs.question">How can a whole group of beetles change colour if no beetle ever does?</p>
+    </section>
+
+    <div class="sim hs-sim">
+      <div class="hs-left">
+        <div class="stage field-stage" id="field-stage">
+          <div class="field-wrap">
+            <canvas id="field" class="field" role="img" data-i18n-attr="aria-label:hs.fieldAria" aria-label="Beetles of different shades sitting on the ground, seen from above"></canvas>
+            <div class="hud" id="hud" hidden>
+              <div class="timebar"><span id="time-fill"></span></div>
+              <span class="caught-n" id="caught-n"></span>
+            </div>
+            <div class="banner" id="banner" hidden></div>
+          </div>
+          <div class="msg" id="msg" aria-live="polite"></div>
+        </div>
+
+        <div class="stage strip-stage">
+          <h2 class="stage-title" data-i18n="hs.stripTitle">A few beetles from each generation</h2>
+          <div class="strip" id="strip" tabindex="0" role="group" data-i18n-attr="aria-label:hs.stripTitle" aria-label="A few beetles from each generation"></div>
+        </div>
+
+        <div class="stage chart-stage">
+          <h2 class="stage-title" data-i18n="hs.chartTitle">How many beetles of each shade</h2>
+          <canvas id="chart" class="hist" role="img" data-i18n-attr="aria-label:hs.chartAria" aria-label="Bar chart of the number of beetles of each shade, from darker to lighter"></canvas>
+          <p class="chart-note" data-i18n="hs.chartNote">Dashed outline: the beetles at the start.</p>
+          <div class="readouts">
+            <div class="readout"><span class="label" data-i18n="hs.r.generation">Generation</span><span class="value" id="r-generation">–</span></div>
+            <div class="readout"><span class="label" data-i18n="hs.r.caught">Caught this round</span><span class="value" id="r-caught">–</span></div>
+            <div class="readout"><span class="label" data-i18n="hs.r.shade">Average shade (0 = darkest)</span><span class="value" id="r-shade">–</span></div>
+          </div>
+          <div class="runs">
+            <h3 data-i18n="hs.runsTitle">Your runs</h3>
+            <p class="empty" id="runs-empty" data-i18n="hs.runsEmpty">Your runs will show up here.</p>
+            <ul id="runs"></ul>
+          </div>
+        </div>
+      </div>
+
+      <aside class="hs-aside">
+        <div class="panel hs-guess">
+          <p class="question" data-i18n="hs.guessQ">What will the beetles look like after 10 rounds?</p>
+          <div class="guess" id="guess" role="group" aria-label="Your guess" data-i18n-attr="aria-label:hs.yourGuess">
+            <button type="button" class="btn guess-btn" data-guess="dark" aria-pressed="false"><canvas aria-hidden="true"></canvas><span data-i18n="hs.guess.dark">Mostly dark</span></button>
+            <button type="button" class="btn guess-btn" data-guess="green" aria-pressed="false"><canvas aria-hidden="true"></canvas><span data-i18n="hs.guess.green">Mostly green</span></button>
+            <button type="button" class="btn guess-btn" data-guess="pale" aria-pressed="false"><canvas aria-hidden="true"></canvas><span data-i18n="hs.guess.pale">Mostly pale</span></button>
+            <button type="button" class="btn guess-btn" data-guess="mix" aria-pressed="false"><canvas aria-hidden="true"></canvas><span data-i18n="hs.guess.mix">Still a mix</span></button>
+          </div>
+        </div>
+
+        <div class="panel hs-run">
+          <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+          <div class="buttons">
+            <button type="button" class="btn primary" id="go"></button>
+          </div>
+          <div class="run-row">
+            <button type="button" class="btn" id="auto"></button>
+            <button type="button" class="btn" id="again" data-i18n="hs.again">Start again</button>
+          </div>
+          <p class="hint" data-i18n="hs.autoHint">The automatic bird plays 20 generations by itself.</p>
+          <p class="hint space-tip" data-i18n="hs.tip">Tip: press <kbd>Space</kbd> to play or pause.</p>
+        </div>
+
+        <div class="panel hs-change">
+          <h2 data-i18n="hs.change">Change one thing</h2>
+          <div class="control">
+            <div class="control-head"><span class="ctl-label" data-i18n="hs.background">Background</span></div>
+            <div class="chips" id="chips-background" role="group" aria-label="Background" data-i18n-attr="aria-label:hs.background"></div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="ctl-label" data-i18n="hs.bird">Automatic bird</span></div>
+            <div class="chips" id="chips-bird" role="group" aria-label="Automatic bird" data-i18n-attr="aria-label:hs.bird"></div>
+            <p class="hint" data-i18n="hs.birdHint">Only for the automatic bird. When you tap, you are the bird.</p>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="ctl-label" data-i18n="hs.young">Young</span></div>
+            <div class="chips" id="chips-young" role="group" aria-label="Young" data-i18n-attr="aria-label:hs.young"></div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="ctl-label" data-i18n="hs.start">Beetles at the start</span></div>
+            <div class="chips" id="chips-start" role="group" aria-label="Beetles at the start" data-i18n-attr="aria-label:hs.start"></div>
+            <p class="hint" data-i18n="hs.startHint">Changing this starts again.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <p data-i18n="hs.learn.p1">No beetle ever changes colour. But the <strong>group</strong> does:</p>
+        <ul>
+          <li data-i18n="hs.learn.l1">The beetles are not all the same.</li>
+          <li data-i18n="hs.learn.l2">The bird finds the ones that stand out. The hidden ones are <strong>caught less</strong>.</li>
+          <li data-i18n="hs.learn.l3">So the hidden ones have <strong>more young</strong>, and the young look almost like them.</li>
+          <li data-i18n="hs.learn.l4">Round after round, there are more and more beetles that are hard to see.</li>
+        </ul>
+        <p class="after-list" data-i18n="hs.learn.p2">This is called <strong>natural selection</strong>.</p>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <ol>
+          <li data-i18n="hs.try.1">Pick Moss or Sand. Guess which shade will be the most common, then test it with the automatic bird.</li>
+          <li data-i18n="hs.try.2">Pick the blind bird. Guess: darker or lighter? Run it, start again, and run it a few times.</li>
+          <li data-i18n="hs.try.3">Pick “All the same” and “Exact copies”. Guess what changes after 20 generations. Test it.</li>
+          <li data-i18n="hs.try.4">Now pick “All the same” and “Almost like their parent”. Guess again, then test.</li>
+          <li data-i18n="hs.try.5">Run 20 generations on tree bark. Then change to sand. Guess what happens next, and run again.</li>
+        </ol>
+        <details>
+          <summary data-i18n="For older scientists">For older scientists</summary>
+          <p class="after-list" data-i18n="hs.old.model">How the model works: each survivor has the same number of young on average. The automatic bird’s chance to catch a beetle grows with the square of the difference between the beetle’s shade and the background’s shade. Young differ a little from their parent, at random, equally often darker and lighter. Close to the darkest and the lightest shade these differences are smaller, because nothing can be darker than the darkest.</p>
+          <p data-i18n="hs.old.three">Natural selection needs three things: differences, inheritance (young are like their parents) and differences in survival.</p>
+          <p data-i18n="hs.old.fittest">“Survival of the fittest” does not mean the strongest. It means best suited to this place. On sand and on bark, different beetles are best suited.</p>
+          <p data-i18n="hs.old.drift">Chance alone also changes groups. This is called genetic drift, and you can see it with the blind bird.</p>
+          <p data-i18n="hs.old.numbers">What we measured over 100 test runs of 20 generations each, on a scale from 0 (darkest) to 100 (lightest): the average shade starts near 50. With the sharp-eyed bird it ends near 17 on tree bark, 38 on moss and 83 on sand. With the blind bird, 55 runs ended lighter and 45 darker. Over 40,000 runs it was half and half.</p>
+          <p data-i18n="hs.old.moth">A famous example is the peppered moth. In England in the 1800s, soot darkened the trees near factories, and dark peppered moths went from rare to common. When the air became cleaner, pale ones became common again.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="hs.footer">Simplified: each beetle has one parent and one feature (its shade), there are always the same number of beetles, old beetles make way for their young every round, only the bird removes beetles, and it all goes far faster than in real nature.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=a1142f6d"></script>
+  <script src="i18n.js?v=a346fd87"></script>
+  <script src="beetles.js?v=0e0f4ca3"></script>
+  <script src="hide.js?v=627c2e63"></script>
+</body>
+</html>
