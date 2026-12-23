@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="cir.title">Circuit workshop · Science Playground</title>
+  <meta name="description" data-i18n-attr="content:cir.meta" content="Is the electricity used up by the first bulb? A puzzle game with batteries, bulbs and switches: guess first, then close the switch.">
+  <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../assets/style.css?v=8aa88af9">
+  <link rel="stylesheet" href="circuits.css?v=fe49f333">
+</head>
+<body data-sim="circuits">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../../">
+        <img src="../../assets/logo.svg" alt="" width="30" height="30">
+        Science Playground
+      </a>
+      <span class="breadcrumb">/ Circuit workshop</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sim-title">
+      <h1 data-i18n="Circuit workshop">Circuit workshop</h1>
+      <p class="big-q" data-i18n="Is the electricity used up by the first bulb?">Is the electricity used up by the first bulb?</p>
+    </section>
+
+    <div class="puzzle-row" id="puzzles" role="radiogroup" aria-label="Choose a puzzle" data-i18n-attr="aria-label:cir.puzzles"></div>
+    <h2 class="puzzle-title" id="puzzle-title"></h2>
+
+    <div class="sim cir-sim">
+      <div class="cir-left">
+        <div class="stage" id="stage">
+          <div class="board-wrap">
+            <canvas id="board" class="cir-board" tabindex="0" role="application" aria-label="Circuit board. Use the arrow keys to move, Enter to tap and Delete to take away." data-i18n-attr="aria-label:cir.boardAria"></canvas>
+            <div class="clock" id="clock" aria-hidden="true" hidden></div>
+          </div>
+          <div class="tray" id="tray" hidden></div>
+        </div>
+        <p class="safety" data-i18n="cir.safety"><strong>Only use small batteries.</strong> NEVER use wall sockets. Never short-circuit a real battery: it can get very hot.</p>
+        <p class="sr-only" id="where" aria-live="polite"></p>
+      </div>
+
+      <aside>
+        <div class="panel play">
+          <p class="question" id="question"></p>
+          <div class="guess" id="guess" role="group" aria-label="Your guess" data-i18n-attr="aria-label:cir.guess"></div>
+          <p class="guess-hint" id="guess-hint" aria-live="polite"></p>
+          <div class="tests" id="tests" role="group" aria-label="Test the box" data-i18n-attr="aria-label:cir.tests" hidden></div>
+          <div class="buttons"><button type="button" class="btn primary" id="main"></button></div>
+          <div class="msg" id="msg" aria-live="polite"></div>
+          <div class="things" id="things" role="group" aria-label="Objects to test" data-i18n-attr="aria-label:cir.things" hidden></div>
+          <div class="drawings" id="drawings" role="group" aria-label="Which drawing is inside?" data-i18n-attr="aria-label:cir.drawings" hidden></div>
+          <div class="buttons extra">
+            <button type="button" class="btn" id="another" data-i18n="cir.another" hidden>Another box</button>
+            <button type="button" class="btn" id="empty" data-i18n="cir.empty" hidden>Empty the board</button>
+          </div>
+        </div>
+
+        <div class="panel more">
+          <div class="buttons">
+            <button type="button" class="btn" id="symbols"></button>
+            <button type="button" class="btn" id="again" data-i18n="cir.again">Start this puzzle again</button>
+            <button type="button" class="btn" id="to-workshop" data-i18n="cir.toWorkshop" hidden>Change it in the workshop</button>
+          </div>
+          <div id="challenge-box" hidden>
+            <h2 data-i18n="cir.challenges">Challenges</h2>
+            <ul class="challenges" id="challenges"></ul>
+          </div>
+          <dl class="readouts">
+            <div class="readout"><dt class="label" data-i18n="cir.r.current">Current from the battery</dt><dd class="value" id="r-current">–</dd></div>
+            <div class="readout"><dt class="label" data-i18n="cir.r.bright">Brightness (100% = one bulb alone)</dt><dd class="value" id="r-bright">–</dd></div>
+            <div class="readout"><dt class="label" data-i18n="cir.r.hours">Battery would last</dt><dd class="value" id="r-hours">–</dd></div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+
+    <section class="learn">
+      <div class="panel">
+        <h2 data-i18n="What's going on?">What's going on?</h2>
+        <ul>
+          <li data-i18n="cir.learn.1"><strong>Electricity needs a closed loop:</strong> out of the battery, through the bulb and back again. One gap stops everything.</li>
+          <li data-i18n="cir.learn.2"><strong>Electricity is not used up.</strong> The same current goes into a bulb and comes out again. What the bulb takes is <strong>energy</strong>, and the battery runs out of it.</li>
+          <li data-i18n="cir.learn.3"><strong>In a row,</strong> bulbs share the battery’s push, so they are dim. <strong>Side by side,</strong> each bulb gets the full push, but the battery empties faster.</li>
+          <li data-i18n="cir.learn.4"><strong>A short circuit</strong> is a path with no bulb. A huge current flows and things get very hot. A fuse melts and stops it.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h2 data-i18n="Try this!">Try this!</h2>
+        <p data-i18n="cir.try.intro">Guess first, then test!</p>
+        <ol>
+          <li data-i18n="cir.try.1">In the free workshop, put two batteries in a row with one bulb. Will it be more than twice as bright?</li>
+          <li data-i18n="cir.try.2">Now turn one of those two batteries round. What happens to the bulb?</li>
+          <li data-i18n="cir.try.3">Put a meter before a bulb and another one after it. Will they show the same number?</li>
+          <li data-i18n="cir.try.4">Put a fuse beside the battery, then make a short circuit. Which part of the circuit gives up first?</li>
+          <li data-i18n="cir.try.5">At home, switch one lamp off. Do the other lamps stay on? So are they in a row or side by side?</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="panel older">
+      <details>
+        <summary data-i18n="For older scientists">For older scientists</summary>
+        <p data-i18n="cir.old.ohm">Ohm’s law: the current is the voltage divided by the resistance.</p>
+        <div class="formula">I = V / R</div>
+        <p data-i18n="cir.old.power">The power a bulb takes is the voltage across it times the current through it.</p>
+        <div class="formula">P = V I = I² R</div>
+        <p data-i18n="cir.old.series">Resistances in a row add up. Side by side, their inverses add up.</p>
+        <div class="formula">R = R₁ + R₂ &nbsp;&nbsp;&nbsp; 1/R = 1/R₁ + 1/R₂</div>
+        <p data-i18n="cir.old.kirchhoff">Kirchhoff’s two laws: at every junction, the current that goes in comes out again. Around every loop, the pushes of the batteries equal the drops over the parts. This page solves these two laws for any board you build.</p>
+        <p data-i18n="cir.old.values">The values used: a battery of 1.5 V with 0.2 Ω inside, holding 2.5 Ah; bulbs of 10 Ω; wires of 1 mΩ; a fuse that melts above 1 A.</p>
+        <p data-i18n="cir.old.quarter">With a perfect battery, two equal bulbs in a row each get a quarter of the power of one bulb alone, and two side by side each get full power. With 0.2 Ω inside the battery, that becomes 25.5% and 96%.</p>
+        <p data-i18n="cir.old.star">Three bulbs joined like a star, and three resistors joined like a triangle, each 3 times as big, cannot be told apart from outside.</p>
+        <p data-i18n="cir.old.simple"><strong>What is simplified:</strong></p>
+        <ul>
+          <li data-i18n="cir.simple.bulb">Here a bulb always has the same resistance. A real one changes as it heats up, and its light drops faster than its power.</li>
+          <li data-i18n="cir.simple.drift">The dots are not electrons. Electrons really drift very slowly (less than 1 mm per second), from minus to plus, the opposite way to the dots. But the signal to start moving is almost instant.</li>
+          <li data-i18n="cir.simple.energy">Energy is not really carried inside each dot. How full a dot is only shows how much energy is left to give.</li>
+          <li data-i18n="cir.simple.speed">Above 1 A the dots do not speed up any more.</li>
+          <li data-i18n="cir.simple.battery">Battery times are estimates for one AA cell whose voltage stays the same until it is empty.</li>
+          <li data-i18n="cir.simple.objects">5 Ω for the pencil lead is only an example. Insulators do let a current through, far too small to notice.</li>
+          <li data-i18n="cir.simple.burn">Too many batteries would burn out a real bulb.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap"><a href="../../" data-home>← All simulations</a> · <span data-i18n="cir.footer">Simplified: bulbs keep the same resistance, and the dots move far faster than real electrons.</span></div>
+  </footer>
+
+  <script src="../../assets/js/site.js?v=940278c2"></script>
+  <script src="i18n.js?v=461b8b78"></script>
+  <script src="solver.js?v=bd7cd8cb"></script>
+  <script src="board.js?v=ddb408ea"></script>
+  <script src="puzzles.js?v=10e239b4"></script>
+  <script src="art.js?v=d30784b1"></script>
+  <script src="circuits.js?v=5e85dab4"></script>
+</body>
+</html>
