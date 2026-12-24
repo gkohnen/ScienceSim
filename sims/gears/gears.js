@@ -8,7 +8,7 @@
   const HOUR = '#ff5a4e';
   const ORANGE = '#ff9f0a', TEAL = '#2ee6c8', PINK = '#ff7b9c', WHITE = '#e8ecf8', SOFT = '#aab4d0';
   const ROW_COLORS = ['#4f86e8', '#2f9e77', '#9a6bd4', '#c75f7c', '#64789f'];
-  const CLOCK_COLORS = ['#4f86e8', '#2f9e77', '#62b89a', '#9a6bd4'];
+  const CLOCK_COLORS = ['#4f86e8', '#2f9e77', '#f79cbd', '#9a6bd4'];   // blue, green, pink, purple
   const TOOTH_RATE = 7;                        // teeth per second, two wheels
   const BIKE_SPEEDUP = 5;                      // the ride is shown this much faster
   const CLOCK_SECONDS = 10;                    // for 12 turns of the minute hand
@@ -507,10 +507,14 @@
   const frontChips = BIKE.fronts.map((n) => [makeButton($('fronts'), 'chip', num(n), () => setGear({ front: n })), n]);
   const backChips = BIKE.backs.map((n) => [makeButton($('backs'), 'chip', num(n), () => setGear({ back: n })), n]);
 
-  const SLOT_NAMES = ['Minute hand', 'Middle 1', 'Middle 2', 'Hour hand'];
+  const SLOT_NAMES = ['Minute hand', 'Green wheel', 'Pink wheel', 'Hour hand'];
   const slotButtons = SLOT_NAMES.map((name, i) => {
     const b = makeButton($('slots'), 'chip', '', () => { clock.slot = i; refresh(); });
-    b.append(el('span', '', t(name)), el('b'));
+    const swatch = el('i', 'swatch');
+    swatch.style.background = CLOCK_COLORS[i];
+    const title = el('span');
+    title.append(swatch, t(name));
+    b.append(title, el('b'));
     return b;
   });
   const boxButtons = CLOCK_SIZES.map((n) => {
@@ -866,10 +870,18 @@
     const wheel = (i, u, alpha) => GearArt.wheel(ctx, X(u), cy, m, {
       teeth: clock.sizes[i], angle: angles[i], color: CLOCK_COLORS[i], blur: blur[i < 2 ? 0 : 1], alpha,
     });
-    wheel(0, 0, 1);                                   // back layer
-    wheel(1, xb, 1);
-    wheel(2, xb, 0.72);                               // front layer
-    wheel(3, xd, same ? 0.45 : 0.8);
+    // Of the two wheels on the middle axle, the smaller one goes in front, or you couldn't see it.
+    if (c > b) {
+      wheel(3, xd, 1);
+      wheel(2, xb, 1);
+      wheel(1, xb, 1);
+      wheel(0, 0, same ? 0.45 : 1);
+    } else {
+      wheel(0, 0, 1);
+      wheel(1, xb, 1);
+      wheel(2, xb, c < b ? 1 : 0.72);                 // same size: see-through
+      wheel(3, xd, same ? 0.45 : 0.8);
+    }
 
     // wheels 2 and 3 are fixed on one axle: a collar with three bolts that turns with them
     const collar = Math.max(6, Math.min(Math.min(b, c) * 0.28 * m, 16));
@@ -905,16 +917,23 @@
     }
 
     const under = cy + Math.max(height / 2 * m, longHand * 1.12) + 10;
-    const counter = (name, turns, u, color, row = 0) => {
-      label(t(name), X(u), under + row * line, color);
-      label(turnsText(turns), X(u), under + (row + 1) * line, color);
-    };
-    counter('Minute hand', clock.minute, 0, WHITE);
-    counter('Middle', clock.minute * a / b, xb, '#8fe0c0');
-    counter('Hour hand', hours, xd, HOUR, same ? 2 : 0);
+    // One column of texts under each axle, pushed apart if they would touch.
+    const minuteTexts = [[t('Minute hand'), WHITE], [turnsText(clock.minute), WHITE]];
+    const hourTexts = [[t('Hour hand'), HOUR], [turnsText(hours), HOUR]];
+    const middleTexts = [[t('Green + pink'), CLOCK_COLORS[2]], [turnsText(clock.minute * a / b), CLOCK_COLORS[2]]];
+    const columns = same
+      ? [{ x: X(0), texts: [...minuteTexts, ...hourTexts] }, { x: X(xb), texts: middleTexts }]
+      : [{ x: X(0), texts: minuteTexts }, { x: X(xb), texts: middleTexts }, { x: X(xd), texts: hourTexts }];
+    ctx.font = `600 ${fontSize()}px system-ui, sans-serif`;
+    columns.forEach((q) => { q.half = Math.max(...q.texts.map(([str]) => ctx.measureText(str).width)) / 2 + 4; });
+    let edge = 0;
+    columns.forEach((q) => { q.x = Math.max(q.x, edge + q.half); edge = q.x + q.half; });
+    edge = W;
+    [...columns].reverse().forEach((q) => { q.x = Math.min(q.x, edge - q.half); edge = q.x - q.half; });
+    columns.forEach((q) => q.texts.forEach(([str, color], row) => label(str, q.x, under + row * line, color)));
 
-    label(t('Back pair: {a} teeth drive {b}', { a: num(a), b: num(b) }), W / 2, 14, SOFT);
-    label(t('Front pair: {c} teeth drive {d}', { c: num(c), d: num(d) }), W / 2, 14 + line, SOFT);
+    label(t('Blue ({a}) drives green ({b})', { a: num(a), b: num(b) }), W / 2, 14, SOFT);
+    label(t('Pink ({c}) drives purple ({d})', { c: num(c), d: num(d) }), W / 2, 14 + line, SOFT);
   }
 
   // ---------- The slow chain ----------
