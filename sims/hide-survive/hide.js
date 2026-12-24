@@ -8,6 +8,7 @@
   const GROW_SECONDS = 1.1;     // young grow beside their parent
   const WALK_SECONDS = 1.1;     // parents fade, young walk away
   const AUTO_GENERATIONS = 20;
+  const JUDGE_AT = 20;          // the guess is about this round; the texts say 20 too
   const AUTO_HALF = 0.25;       // two halves per generation: caught fade, young appear
   const FADE_SECONDS = 0.2;
   const RING_SECONDS = 0.35;
@@ -29,10 +30,10 @@
     mix: [0.1, 0.82, 0.38, 0.62, 0.22],
   };
   const LOOKS = {
-    dark: 'After 10 rounds, the beetles were mostly dark.',
-    green: 'After 10 rounds, the beetles were mostly green.',
-    pale: 'After 10 rounds, the beetles were mostly pale.',
-    mix: 'After 10 rounds, the beetles were still a mix.',
+    dark: 'After 20 rounds, the beetles were mostly dark.',
+    green: 'After 20 rounds, the beetles were mostly green.',
+    pale: 'After 20 rounds, the beetles were mostly pale.',
+    mix: 'After 20 rounds, the beetles were still a mix.',
   };
 
   const $ = (id) => document.getElementById(id);
@@ -101,7 +102,7 @@
       : 'These beetles are all the same. Make your guess, then be the bird!');
   }
 
-  // A finished run (10 generations or more) stays in the list.
+  // A run of 10 generations or more stays in the list.
   function keepRun() {
     if (!run || run.gens < 10) return;
     past.unshift(summary());
@@ -253,7 +254,7 @@
       moving = [];
       leaving = [];
       record();
-      if (run.gens >= 10 && !run.judged) show(...verdict());
+      if (run.gens >= JUDGE_AT && !run.judged) show(...verdict());
       else {
         const extra = youngLine();
         show(...(extra ? [lines[0], extra] : lines));
@@ -334,15 +335,15 @@
 
   // What is worth saying while the generations go by.
   function autoNews() {
-    if (run.gens >= 10 && !run.judged) {
+    if (run.gens >= JUDGE_AT && !run.judged) {
       const lines = run.shownVerdict = verdict();
-      show(...lines, ...(run.blindGens >= 10 ? [chanceLine()] : []));
-    } else if (run.blindGens === 10) show(chanceLine());
+      show(...lines, ...(run.blindGens >= JUDGE_AT ? [chanceLine()] : []));
+    } else if (run.blindGens === JUDGE_AT) show(chanceLine());
   }
 
   function endAuto() {
     phase = null;
-    if (run.blindGens >= 10) show(...(run.shownVerdict || []), chanceLine());
+    if (run.blindGens >= JUDGE_AT) show(...(run.shownVerdict || []), chanceLine());
     else if (!run.shownVerdict) {
       const extra = youngLine();
       const line = t('Now it is generation {n}. Look at the strip and the chart.', { n: Site.num(run.gens) });
